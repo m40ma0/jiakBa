@@ -1,0 +1,62 @@
+# Jiak Ba? — Progress
+
+## Implementation status
+
+The app source now covers the story, world, learning loop, recording tools, accessibility controls and submission support files. This is an **unverified implementation handoff**: Swift Playground, Xcode, audio hardware and intended-user sessions have not been run. The user will do the end-to-end app test after implementation.
+
+- [x] Phase 0 — Swift Playground app structure, navigation, save store, resources and content-check tooling
+- [x] Phase 1 — Connected world map, player movement, camera, Explore panel, keyboard shortcuts and game-controller D-pad movement
+- [~] Phase 2 — Procedural HDB, flat furnishings, neighbourhood props and puppet characters; art remains a shape-based prototype without the screenshot critique pass
+- [~] Phase 3 — Story clock, lighting, rain, NPC schedules, first/repeat lift rides and memory/garden hooks; scene timing is source-complete but unreviewed
+- [~] Phase 4 — Local voice resolution, captioned babble, synthesized ambience/music/SFX, volume controls and visual sound cues; audio uses AVAudioPlayer rather than the specified shared AVAudioEngine and has no indoor low-pass mix
+- [x] Phase 5 — Draft lexicon, dialogue, clues, Journal, Talk Board, shared-word behavior, review scheduling and save integration
+- [~] Phase 6 — Playable Prologue state flow, story beats, end card and honest Ear-missing path; the separate MomentDirector DSL is not yet wired to this flow
+- [~] Phase 7 — SoundAnalysis/Create ML integration, result confirmation into Journal cards and preparation scripts are present; no family data/model exists to train or measure
+- [~] Phase 8 — Real Life Mode, two voice packs, consent-gated Voice Studio with input meter, two-sided searchable Talk Board with favourites, Repeat/Slow and share/print, and local Memory Wall; voice packs and memory photos need user-supplied content
+- [~] Phase 9 — Chapter 1, Daily Breakfast, simulated debug days, kopi-cup streak shelf, per-day challenges, growing garden and three short stories each for Uncle Lim, the aunties and Ah Huat; full story timings and garden behavior remain unreviewed
+- [~] Phase 10 — Accessibility controls and human test scripts are present; VoiceOver, Switch Control and participant tests remain unrun
+- [~] Phase 11 — About/source/AI/privacy disclosure and content safeguards are present; screenshots, performance profiling and judge-proofing remain unverified
+- [ ] Phase 12 — Freeze, clean-copy archive and submission have not been prepared
+
+## Decisions
+
+- The user directed us to continue through all implementation phases and test the complete app at the end. This supersedes the kickoff prompt's “wait for `next`” gates for this work.
+- The manifest keeps its generated product name; only the requested resources, landscape and microphone settings were added. It still names the product “My App”.
+- Hokkien and non-English text remain draft content; no verified flags were added.
+- The app has no network code. The Prologue does not ask for microphone access. Live Ear and Voice Studio recording show an explanation and request permission only after the user continues.
+- The debug menu is disabled in the handoff build (`Tuning.debugEnabled = false`).
+- The Ear can add only installed family-model labels at 60% confidence or higher to the Body Journal page; built-in SoundAnalysis labels are never treated as Hokkien words.
+- Voice credits read the local Family and Helper pack manifests. Burmese cannot be selected because the kit supplies no Myanmar UI or phrase translations.
+- `tools/ContentCheck.swift` includes chapter, daily, neighbour-story and translation checks and generates the review sheet; it remains unrun until the user starts end-of-project validation.
+- Family recordings and the trained Ear model are absent. The app displays a captioned synthetic placeholder for missing voices and a no-prediction state for the missing model.
+- No build, test, content-check or device session was run because the user reserved testing for the end. No phase is claimed as validated and no commit was made.
+
+## Known setup and content needs
+
+- Project: [JiakBa.swiftpm](JiakBa.swiftpm). The copy is in this repository; the original Swift Playgrounds iCloud project remains in place.
+- The current developer directory is `/Library/Developer/CommandLineTools`; Xcode and Simulator checks were unavailable at implementation time.
+- No audio files are present in `recordings/`, `data/ear/raw/` or `data/ear/noise/`; no trained model or bundled voice is installed.
+- Confirm the actual Singapore ASAC submission date with its organizers. The supplied 8 Jan 2027 freeze date is provisional.
+- Have native speakers review the Hokkien, Indonesian and Filipino drafts. Ask a Burmese speaker to create and review Myanmar text before adding that language. Keep wording corrections and consent/credit notes.
+- Run `tools/content_check.sh` after adding recordings and before app testing. It will report missing required Prologue audio until those files are installed.
+- Run the helper and senior sessions in [docs/USER_TEST_SCRIPT.md](docs/USER_TEST_SCRIPT.md), then record only issues and quotes that participants consent to share.
+
+## Content requests
+
+- Obtain consented family line recordings and multi-speaker, held-out Ear recordings before bundling voice audio or claiming model accuracy.
+- Ask a Singapore Hokkien speaker to review every Hokkien line and word, including the dialect spellings and care phrases; keep all verification flags false until that review happens.
+- Ask native Indonesian and Filipino speakers to review their drafts. Burmese UI and phrase text are currently blank, so do not present fallback English as Burmese.
+- Provide native-speaker-approved content for the Talk Board concepts “lonely”, “happy” and “call my family”; the pictograms are present but there are no reviewed word entries to attach.
+
+## Asset locations
+
+- Local family recordings: `recordings/raw/` (excluded from Git)
+- Bundled app recordings: `JiakBa.swiftpm/Resources/Voices/`
+- Ear training/test/noise audio: `data/ear/`
+- Trained model: `JiakBa.swiftpm/Resources/Models/AhMaEar.mlmodelbin`
+- Training tools: `tools/process_voice.swift`, `tools/slice.swift`, `tools/augment.swift`, `tools/train_ear.swift`
+
+## Swift Playground notes
+
+- Open the repository copy at `JiakBa.swiftpm`; the package product label remains “My App” until renamed in Swift Playgrounds.
+- No app build or runtime validation has been done yet. Record any Swift Playground-specific issue here after the user's end-to-end test.

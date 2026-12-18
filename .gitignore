@@ -1,0 +1,23 @@
+# Raw family recordings and trained Ear data stay local unless the family opts in.
+recordings/raw/*
+recordings/memories/*
+!recordings/raw/.keep
+!recordings/memories/.keep
+data/ear/raw/*
+data/ear/noise/*
+data/ear/test/*
+data/ear/test_clips/
+data/ear/train/
+data/ear/train_aug/
+!data/ear/raw/.keep
+!data/ear/noise/.keep
+!data/ear/test/.keep
+JiakBa.swiftpm/Resources/Voices/*.m4a
+JiakBa.swiftpm/Resources/Models/*
+!JiakBa.swiftpm/Resources/Models/.keep
+
+.DS_Store
+*.xcuserstate
+DerivedData/
+.swiftpm/
+backups/
