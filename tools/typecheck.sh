@@ -16,10 +16,38 @@ if (( SDK_MAJOR < 26 )); then
     exit 2
 fi
 
-TOOLS_VERSION="$(sed -n 's#^// swift-tools-version: *\([0-9][0-9]*\)\..*$#\1#p' "$MANIFEST" | head -1)"
+TOOLS_VERSION_FULL="$(sed -n 's#^// swift-tools-version: *\([0-9][0-9]*\.[0-9][0-9]*\).*$#\1#p' "$MANIFEST" | head -1)"
+TOOLS_VERSION="${TOOLS_VERSION_FULL%%.*}"
 SWIFTVER=5
 if [[ "$TOOLS_VERSION" == 6 ]]; then
     SWIFTVER=6
+fi
+
+PLAYGROUND_CONTENTS="/Applications/Swift Playground.app/Contents"
+PLAYGROUND_SDK="$PLAYGROUND_CONTENTS/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+MANIFEST_API="$PLAYGROUND_CONTENTS/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/pm/ManifestAPI"
+MANIFEST_INTERFACE="$MANIFEST_API/AppleProductTypes.swiftmodule/$(uname -m)-apple-ios-macabi.swiftinterface"
+if [[ -d "$PLAYGROUND_SDK" && -f "$MANIFEST_INTERFACE" ]]; then
+    MANIFEST_TARGET="$(sed -n 's#^// swift-module-flags: -target \([^ ]*\).*$#\1#p' "$MANIFEST_INTERFACE" | head -1)"
+    if [[ -z "$MANIFEST_TARGET" ]]; then
+        printf 'Could not read the AppleProductTypes target from %s.\n' "$MANIFEST_INTERFACE" >&2
+        exit 2
+    fi
+    mkdir -p "$MODULE_CACHE_DIR/manifest"
+    printf 'Type-checking Package.swift against Swift Playground AppleProductTypes…\n'
+    swiftc -typecheck -parse-as-library \
+        -module-name JiakBaPackageManifest \
+        -module-cache-path "$MODULE_CACHE_DIR/manifest" \
+        -swift-version "$SWIFTVER" \
+        -package-description-version "$TOOLS_VERSION_FULL" \
+        -sdk "$PLAYGROUND_SDK" \
+        -target "$MANIFEST_TARGET" \
+        -I "$MANIFEST_API" \
+        -L "$MANIFEST_API" \
+        "$MANIFEST"
+else
+    printf 'Skipping Package.swift typecheck: AppleProductTypes or the Swift Playground SDK was not found in %s.\n' \
+        "$PLAYGROUND_CONTENTS" >&2
 fi
 
 FILES=()

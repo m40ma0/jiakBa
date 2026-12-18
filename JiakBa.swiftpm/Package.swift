@@ -20,9 +20,6 @@ let package = Package(
             bundleVersion: "1",
             appIcon: .placeholder(icon: .tv),
             accentColor: .presetColor(.blue),
-            capabilities: [
-                .microphone(purposeString: "Jiak Ba? listens only when you press Listen or Record. Audio never leaves this device.")
-            ],
             supportedDeviceFamilies: [
                 .pad,
                 .phone
@@ -30,6 +27,9 @@ let package = Package(
             supportedInterfaceOrientations: [
                 .landscapeRight,
                 .landscapeLeft
+            ],
+            capabilities: [
+                .microphone(purposeString: "Jiak Ba? listens only when you press Listen or Record. Audio never leaves this device.")
             ]
         )
     ],

@@ -56,7 +56,8 @@ The app source now covers the story, world, learning loop, recording tools, acce
 - Trained model: `JiakBa.swiftpm/Resources/Models/AhMaEar.mlmodelbin`
 - Training tools: `tools/process_voice.swift`, `tools/slice.swift`, `tools/augment.swift`, `tools/train_ear.swift`
 
-## Swift Playground notes
+## Swift Playground gotchas
 
+- The `.iOSApplication` arguments in `JiakBa.swiftpm/Package.swift` must follow AppleProductTypes declaration order. Put `capabilities` after `supportedInterfaceOrientations` to avoid “Incorrect argument labels in call”.
 - Open the repository copy at `JiakBa.swiftpm`; the package product label remains “My App” until renamed in Swift Playgrounds.
 - No app build or runtime validation has been done yet. Record any Swift Playground-specific issue here after the user's end-to-end test.
