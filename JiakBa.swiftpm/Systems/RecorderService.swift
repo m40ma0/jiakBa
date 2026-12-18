@@ -26,7 +26,7 @@ final class RecorderService: ObservableObject {
         let url = root.appendingPathComponent("\(safeStem)_\(UUID().uuidString).m4a")
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
             try session.setActive(true)
             let settings: [String: Any] = [
                 AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
@@ -56,7 +56,7 @@ final class RecorderService: ObservableObject {
             durationTask = Task { @MainActor [weak self, weak newRecorder] in
                 try? await Task.sleep(for: .seconds(duration))
                 guard let self, let newRecorder, self.recorder === newRecorder, newRecorder.isRecording else { return }
-                self.stopRecording()
+                _ = self.stopRecording()
             }
             return url
         } catch {

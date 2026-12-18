@@ -100,8 +100,9 @@ struct VoiceStudioView: View {
                     Text("Recording input level · stops automatically after 30 seconds")
                         .font(.caption)
                     Button("Stop recording") {
-                        activeURL = recorder.stopRecording()
-                        if let activeURL {
+                        let completedURL = recorder.stopRecording()
+                        activeURL = completedURL
+                        if completedURL != nil {
                             message = "Recording saved locally for \(selectedLine)."
                         }
                     }

@@ -16,7 +16,7 @@ The app source now covers the story, world, learning loop, recording tools, acce
 - [~] Phase 9 — Chapter 1, Daily Breakfast, simulated debug days, kopi-cup streak shelf, per-day challenges, growing garden and three short stories each for Uncle Lim, the aunties and Ah Huat; full story timings and garden behavior remain unreviewed
 - [~] Phase 10 — Accessibility controls and human test scripts are present; VoiceOver, Switch Control and participant tests remain unrun
 - [~] Phase 11 — About/source/AI/privacy disclosure and content safeguards are present; screenshots, performance profiling and judge-proofing remain unverified
-- [ ] Phase 12 — Freeze, clean-copy archive and submission have not been prepared
+- [ ] Phase 12 — Freeze, clean-copy archive and submission have not been prepared; set `Tuning.debugEnabled` back to `false` after testing
 
 ## Decisions
 
@@ -24,12 +24,12 @@ The app source now covers the story, world, learning loop, recording tools, acce
 - The manifest keeps its generated product name; only the requested resources, landscape and microphone settings were added. It still names the product “My App”.
 - Hokkien and non-English text remain draft content; no verified flags were added.
 - The app has no network code. The Prologue does not ask for microphone access. Live Ear and Voice Studio recording show an explanation and request permission only after the user continues.
-- The debug menu is disabled in the handoff build (`Tuning.debugEnabled = false`).
+- The debug menu is enabled for the current testing pass (`Tuning.debugEnabled = true`); Phase 12 includes restoring it to `false`.
 - The Ear can add only installed family-model labels at 60% confidence or higher to the Body Journal page; built-in SoundAnalysis labels are never treated as Hokkien words.
 - Voice credits read the local Family and Helper pack manifests. Burmese cannot be selected because the kit supplies no Myanmar UI or phrase translations.
 - `tools/ContentCheck.swift` includes chapter, daily, neighbour-story and translation checks and generates the review sheet; it remains unrun until the user starts end-of-project validation.
 - Family recordings and the trained Ear model are absent. The app displays a captioned synthetic placeholder for missing voices and a no-prediction state for the missing model.
-- No build, test, content-check or device session was run because the user reserved testing for the end. No phase is claimed as validated and no commit was made.
+- Core and full Catalyst source typechecks have been run. Swift Playground launch, device, content-check and participant tests remain unrun; no phase is claimed as runtime-validated.
 
 ## Known setup and content needs
 

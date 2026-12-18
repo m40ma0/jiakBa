@@ -79,6 +79,8 @@ struct EarView: View {
         case .micDenied:
             Text("Microphone access was denied. Use a bundled recording or update access in Settings.")
                 .font(.subheadline)
+        case .micUnavailable:
+            Text("No microphone available").font(.subheadline)
         case let .failure(message):
             Text("Analysis could not start: \(message)").font(.subheadline)
         case .listening:
@@ -90,7 +92,7 @@ struct EarView: View {
 
     private func resultList(_ values: [EarPrediction], title: String) -> some View {
         let summary = summarized(values)
-        VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.headline)
             Text("Highest confidence across analysis windows")
                 .font(.caption)

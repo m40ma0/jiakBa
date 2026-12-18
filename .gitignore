@@ -1,8 +1,12 @@
-# Raw family recordings and trained Ear data stay local unless the family opts in.
-recordings/raw/*
-recordings/memories/*
-!recordings/raw/.keep
-!recordings/memories/.keep
+# The repository is public. Keep all recordings and exports local except placeholder files.
+recordings/**
+!recordings/**/
+!recordings/.keep
+!recordings/**/.keep
+export/**
+!export/**/
+!export/.keep
+!export/**/.keep
 data/ear/raw/*
 data/ear/noise/*
 data/ear/test/*

@@ -59,18 +59,18 @@ final class MomentDirector {
         case let .waitPlayerAt(_, hint):
             state.toast = hint.text(state.language)
             await waitForInput()
-        case let .clues(_): state.open(.journal); await waitForInput()
-        case let .journal(_): state.open(.journal); await waitForInput()
-        case let .talkBoard(_, _): state.open(.talkBoard); await waitForInput()
-        case let .ear(_, _): state.open(.ear); await waitForInput()
-        case let .choice(_): state.momentChoices = []; await waitForInput()
+        case .clues(_): state.open(.journal); await waitForInput()
+        case .journal(_): state.open(.journal); await waitForInput()
+        case .talkBoard(_, _): state.open(.talkBoard); await waitForInput()
+        case .ear(_, _): state.open(.ear); await waitForInput()
+        case .choice(_): state.momentChoices = []; await waitForInput()
         case let .warmth(amount): state.save.warmth = max(0, state.save.warmth + amount)
-        case let .camera(_): break
+        case .camera(_): break
         case let .time(hour, _): state.worldHour = hour
         case let .weather(weather):
             state.weather = WeatherState(rawValue: weather.rawValue) ?? .clear
         case let .sfx(id): id == "lift" ? AudioDirector.shared.playLiftDing() : AudioDirector.shared.playClick()
-        case let .music(_): AudioDirector.shared.playMusic(warmth: state.save.warmth, settings: state.save.settings)
+        case .music(_): AudioDirector.shared.playMusic(warmth: state.save.warmth, settings: state.save.settings)
         case let .memory(id): state.save.flags.insert("memory_\(id)")
         case let .fade(_, hold, _), let .wait(hold): try? await Task.sleep(for: .seconds(max(0, hold)))
         case let .setFlag(flag): state.save.flags.insert(flag)

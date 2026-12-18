@@ -1,7 +1,9 @@
 import AVFoundation
 import Combine
+import CoreAudio
 import CoreML
 import CoreMedia
+import Darwin
 import Foundation
 import SoundAnalysis
 
@@ -14,7 +16,7 @@ struct EarPrediction: Identifiable, Sendable {
 }
 
 enum EarStatus: Sendable {
-    case idle, analyzing, result([EarPrediction]), unsure([EarPrediction]), modelMissing, micDenied, failure(String), listening
+    case idle, analyzing, result([EarPrediction]), unsure([EarPrediction]), modelMissing, micDenied, micUnavailable, failure(String), listening
 }
 
 @MainActor
@@ -88,10 +90,23 @@ final class EarService: ObservableObject {
         do {
             let modelURL = try ModelStore.compiledModelURL()
             let model = try MLModel(contentsOf: modelURL)
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+            try session.setActive(true)
+
             let audioEngine = AVAudioEngine()
             engine = audioEngine
             let input = audioEngine.inputNode
             let format = input.outputFormat(forBus: 0)
+            guard format.sampleRate > 0, format.channelCount > 0 else {
+                audioEngine.stop()
+                engine = nil
+                try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+                try? session.setActive(true)
+                status = .micUnavailable
+                return
+            }
+
             let analyzer = SNAudioStreamAnalyzer(format: format)
             let request = try SNClassifySoundRequest(mlModel: model)
             request.windowDuration = CMTime(seconds: 1, preferredTimescale: 44_100)
@@ -121,8 +136,6 @@ final class EarService: ObservableObject {
             try analyzer.add(request, withObserver: observer)
             try analyzer.add(builtInRequest, withObserver: builtInObserver)
             let analyzerBox = StreamAnalyzerBox(analyzer: analyzer, observers: [observer, builtInObserver])
-            try AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
-            try AVAudioSession.sharedInstance().setActive(true)
             let tapHandler = Self.makeTapHandler(analyzerBox: analyzerBox)
             input.installTap(onBus: 0, bufferSize: 1024, format: format, block: tapHandler)
             try audioEngine.start()
@@ -179,6 +192,23 @@ final class EarService: ObservableObject {
     }
 }
 
+/// A private copy of one tap buffer. Safe to send: created here, only read on the analyzer queue.
+private final class PCMSnapshot: @unchecked Sendable {
+    let buffer: AVAudioPCMBuffer
+
+    init?(copying source: AVAudioPCMBuffer) {
+        guard let copy = AVAudioPCMBuffer(pcmFormat: source.format, frameCapacity: source.frameLength) else { return nil }
+        copy.frameLength = source.frameLength
+        let from = UnsafeMutableAudioBufferListPointer(source.mutableAudioBufferList)
+        let to = UnsafeMutableAudioBufferListPointer(copy.mutableAudioBufferList)
+        for (src, dst) in zip(from, to) {
+            guard let s = src.mData, let d = dst.mData else { continue }
+            memcpy(d, s, Int(min(src.mDataByteSize, dst.mDataByteSize)))
+        }
+        buffer = copy
+    }
+}
+
 private final class StreamAnalyzerBox: @unchecked Sendable {
     // Request setup finishes before streaming; every analyze call then uses this serial queue.
     private let analyzer: SNAudioStreamAnalyzer
@@ -191,9 +221,9 @@ private final class StreamAnalyzerBox: @unchecked Sendable {
     }
 
     func submit(_ source: AVAudioPCMBuffer, at framePosition: AVAudioFramePosition) {
-        let snapshot = AVReadOnlyAudioPCMBuffer(copying: source)
+        guard let snapshot = PCMSnapshot(copying: source) else { return }
         queue.async { [self, snapshot] in
-            analyzer.analyze(AVAudioPCMBuffer(copying: snapshot), atAudioFramePosition: framePosition)
+            analyzer.analyze(snapshot.buffer, atAudioFramePosition: framePosition)
         }
     }
 }
