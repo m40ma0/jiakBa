@@ -9,6 +9,7 @@ final class GameState: ObservableObject {
     @Published var selectedNeighbourID = "uncleLim"
     @Published var toast: String?
     @Published var soundCue: String?
+    @Published var sealStampCount = 0
     @Published var journalPageID = "pg_greeting"
     @Published var journalSelectionWordID: String?
     @Published var journalHintWordID: String?
@@ -44,6 +45,18 @@ final class GameState: ObservableObject {
     }
     var prologueBeat: PrologueBeat { Prologue.beats[min(max(save.prologueBeat, 1), Prologue.beats.count - 1)] }
     var chapterBeat: ChapterBeat { ChapterOne.beats[min(save.chapterOneBeat, ChapterOne.beats.count - 1)] }
+    var canAdvancePrologue: Bool {
+        switch save.prologueBeat {
+        case 4:
+            return save.sealedPages.contains("pg_greeting")
+                && (playedResponseIDs.contains("r01") || playedResponseIDs.contains("r16"))
+                && save.words["w_makan"]?.level == .mastered
+        case 6:
+            return playedResponseIDs.contains("r02") && playedResponseIDs.contains("r03")
+        default:
+            return true
+        }
+    }
 
     func begin() {
         route = .game
@@ -135,7 +148,8 @@ final class GameState: ObservableObject {
             save.words[id] = progress
         }
         activePanel = nil
-        toast = "Page sealed. The words are now known."
+        toast = nil
+        sealStampCount += 1
         save.warmth += 1
         AudioDirector.shared.playSeal()
         Haptics.light()
@@ -168,6 +182,17 @@ final class GameState: ObservableObject {
             toast = save.settings.alwaysCaptions ? caption : nil
         }
         AudioDirector.shared.playFamilyLine(response.audioID ?? id, caption: caption, rate: rate)
+        if (id == "r01" || id == "r16"), save.prologueBeat == 4, save.sealedPages.contains("pg_greeting") {
+            markSharedWordLearned("w_makan", showToast: false)
+            if let reply = Utterances.byID["u_p03"] {
+                let replyCaption = reply.translation.text(language)
+                let delay = AudioDirector.shared.duration(for: response.audioID ?? id, caption: caption) + 0.12
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(delay))
+                    AudioDirector.shared.playFamilyLine(reply.audioID ?? reply.id, caption: replyCaption)
+                }
+            }
+        }
     }
 
     func markEarUnavailable() {
@@ -292,12 +317,12 @@ final class GameState: ObservableObject {
         }
     }
 
-    func markSharedWordLearned(_ id: String) {
+    func markSharedWordLearned(_ id: String, showToast: Bool = true) {
         guard let word = Words.byID[id], word.sharedMalay != nil else { return }
         var progress = save.words[id] ?? WordProgress()
         progress.level = .mastered
         save.words[id] = progress
-        toast = UIStrings.sharedWord.text(language)
+        if showToast { toast = UIStrings.sharedWord.text(language) }
     }
 
     func hearDailyWord(_ id: String) {

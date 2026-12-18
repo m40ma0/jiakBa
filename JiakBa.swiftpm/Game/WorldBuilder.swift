@@ -18,6 +18,8 @@ enum WorldBuilder {
             scene.addChild(block)
         }
         buildHDB(in: scene)
+        buildLift(in: scene)
+        buildLiftVignettes(in: scene)
         buildFlatInterior(in: scene)
         buildStreet(in: scene)
         buildKopitiam(in: scene)
@@ -71,10 +73,7 @@ enum WorldBuilder {
                 scene.addChild(laundry)
             }
         }
-        label("L7 · #07-88 · Ah Ma's flat", at: CGPoint(x: 2600, y: 590), size: 34, in: scene)
-        for (index, room) in ["Kitchen", "Living room", "Bedroom", "Toilet"].enumerated() {
-            label(room, at: CGPoint(x: 2140 + CGFloat(index) * 340, y: 515), size: 23, in: scene)
-        }
+        label("L7 · #07-88 · Ah Ma's flat", at: CGPoint(x: 2210, y: 930), size: 26, in: scene)
     }
 
     private static func buildStreet(in scene: WorldScene) {
@@ -160,28 +159,95 @@ enum WorldBuilder {
     }
 
     private static func addNeighbours(in scene: WorldScene) {
-        for floor in [2, 3, 4, 5, 6, 8, 10, 12] {
-            let vignette = SKSpriteNode(color: floor.isMultiple(of: 2) ? PaletteUIColor.butter : PaletteUIColor.peach, size: CGSize(width: 36, height: 30))
-            vignette.position = CGPoint(x: 2030 + CGFloat(floor % 4) * 360, y: CGFloat(155 + floor * 168))
-            vignette.zPosition = 0
-            vignette.name = "vignette_\(floor)"
-            scene.addChild(vignette)
-        }
         addNPC("npc_uncleLim", look: .uncleLim, position: CGPoint(x: 1450, y: 174), in: scene)
         addNPC("npc_aunties", look: .auntie, position: CGPoint(x: 2395, y: 615), in: scene)
         addNPC("npc_aunties_2", look: .auntie, position: CGPoint(x: 2450, y: 615), in: scene)
         addNPC("npc_ahHuat", look: .ahHuat, position: CGPoint(x: 4820, y: 174), in: scene)
-        addNPC("npc_ahma_kitchen", look: .ahma, position: CGPoint(x: 3200, y: 612), in: scene)
+        addNPC("npc_ahma_kitchen", look: .ahma, position: CGPoint(x: 3100, y: 610), in: scene)
         addNPC("npc_ahma_bedroom", look: .ahma, position: CGPoint(x: 3940, y: 612), in: scene)
         addNPC("npc_jun", look: .jun, position: CGPoint(x: 2545, y: 612), in: scene)
         addNPC("npc_rajan", look: .rajan, position: CGPoint(x: 4690, y: 174), in: scene)
     }
 
     private static func buildFlatInterior(in scene: WorldScene) {
-        // Paper-cut furnishings along the flat's floor line, with bold outlines for the diorama style.
+        let backWall = SKSpriteNode(color: SKColor(red: 0.95, green: 0.89, blue: 0.77, alpha: 1), size: CGSize(width: 1650, height: 430))
+        backWall.position = CGPoint(x: 3300, y: 785)
+        backWall.zPosition = 0
+        backWall.name = "flat_back_wall"
+        scene.addChild(backWall)
+
+        let windowSky = SKSpriteNode(color: SKColor(red: 0.72, green: 0.84, blue: 0.94, alpha: 1), size: CGSize(width: 220, height: 142))
+        windowSky.position = CGPoint(x: 2785, y: 830)
+        windowSky.zPosition = 1
+        windowSky.name = "flat_window_sky"
+        scene.addChild(windowSky)
+        for point in [CGPoint(x: 2675, y: 830), CGPoint(x: 2895, y: 830)] {
+            let jamb = SKSpriteNode(color: PaletteUIColor.wood, size: CGSize(width: 10, height: 158))
+            jamb.position = point
+            jamb.zPosition = 2
+            scene.addChild(jamb)
+        }
+        let windowSill = SKSpriteNode(color: PaletteUIColor.wood, size: CGSize(width: 230, height: 10))
+        windowSill.position = CGPoint(x: 2785, y: 751)
+        windowSill.zPosition = 2
+        scene.addChild(windowSill)
+        let windowHeader = SKSpriteNode(color: PaletteUIColor.wood, size: CGSize(width: 230, height: 10))
+        windowHeader.position = CGPoint(x: 2785, y: 909)
+        windowHeader.zPosition = 2
+        scene.addChild(windowHeader)
+        let windowBar = SKSpriteNode(color: PaletteUIColor.wood, size: CGSize(width: 5, height: 142))
+        windowBar.position = CGPoint(x: 2785, y: 830)
+        windowBar.zPosition = 2
+        scene.addChild(windowBar)
+
+        let terrazzo = SKSpriteNode(color: SKColor(red: 0.81, green: 0.78, blue: 0.74, alpha: 1), size: CGSize(width: 1650, height: 42))
+        terrazzo.position = CGPoint(x: 3300, y: 530)
+        terrazzo.zPosition = 1
+        terrazzo.name = "flat_terrazzo_floor"
+        scene.addChild(terrazzo)
+        for index in 0..<22 {
+            let fleck = SKShapeNode(circleOfRadius: CGFloat(2 + index % 3))
+            fleck.fillColor = PaletteUIColor.wood.withAlphaComponent(0.65)
+            fleck.strokeColor = .clear
+            fleck.position = CGPoint(x: 2500 + CGFloat(index) * 74, y: 514 + CGFloat(index % 4) * 10)
+            fleck.zPosition = 2
+            scene.addChild(fleck)
+        }
+        let skirting = SKSpriteNode(color: PaletteUIColor.wood, size: CGSize(width: 1650, height: 12))
+        skirting.position = CGPoint(x: 3300, y: 560)
+        skirting.zPosition = 2
+        scene.addChild(skirting)
+        for dividerX in [3260.0, 3650.0] {
+            let divider = SKSpriteNode(color: PaletteUIColor.peach, size: CGSize(width: 14, height: 430))
+            divider.position = CGPoint(x: dividerX, y: 785)
+            divider.zPosition = 2
+            divider.name = "flat_room_divider"
+            scene.addChild(divider)
+        }
+
+        let lampGlow = SKShapeNode(circleOfRadius: 82)
+        lampGlow.fillColor = SKColor(red: 0.95, green: 0.66, blue: 0.32, alpha: 0.12)
+        lampGlow.strokeColor = .clear
+        lampGlow.position = CGPoint(x: 3380, y: 925)
+        lampGlow.zPosition = 3
+        lampGlow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.22, duration: 1.2), .fadeAlpha(to: 0.1, duration: 1.2)])), withKey: "lampGlow")
+        scene.addChild(lampGlow)
+        let ceilingLamp = SKShapeNode(ellipseOf: CGSize(width: 86, height: 16))
+        ceilingLamp.fillColor = PaletteUIColor.butter
+        ceilingLamp.strokeColor = PaletteUIColor.ink
+        ceilingLamp.lineWidth = 2
+        ceilingLamp.position = CGPoint(x: 3380, y: 950)
+        ceilingLamp.zPosition = 4
+        ceilingLamp.name = "flat_ceiling_lamp"
+        scene.addChild(ceilingLamp)
+
+        // Room furnishings sit above the facade's window layer, with characters in front.
         prop("kitchen_counter", color: PaletteUIColor.green, size: CGSize(width: 210, height: 54), at: CGPoint(x: 2940, y: 658), z: 3, in: scene)
         prop("breakfast_shelf", color: PaletteUIColor.wood, size: CGSize(width: 300, height: 12), at: CGPoint(x: 2940, y: 742), z: 4, in: scene)
-        prop("kitchen_table", color: PaletteUIColor.wood, size: CGSize(width: 145, height: 13), at: CGPoint(x: 3010, y: 586), z: 5, in: scene)
+        prop("dining_chair_back", color: PaletteUIColor.wood, size: CGSize(width: 52, height: 54), at: CGPoint(x: 3100, y: 600), z: 3, in: scene)
+        prop("dining_chair_seat", color: PaletteUIColor.wood, size: CGSize(width: 60, height: 9), at: CGPoint(x: 3100, y: 574), z: 3, in: scene)
+        prop("dining_table_apron", color: PaletteUIColor.wood, size: CGSize(width: 180, height: 36), at: CGPoint(x: 3070, y: 565), z: 5, in: scene)
+        prop("kitchen_table", color: PaletteUIColor.wood, size: CGSize(width: 180, height: 13), at: CGPoint(x: 3070, y: 586), z: 7, in: scene)
         prop("bowl", color: PaletteUIColor.butter, size: CGSize(width: 34, height: 19), at: CGPoint(x: 3010, y: 602), z: 6, in: scene)
         addClueGlow(name: "clue_bowl_glow", at: CGPoint(x: 3010, y: 602), size: CGSize(width: 76, height: 56), in: scene)
         prop("wok", color: PaletteUIColor.ink, size: CGSize(width: 48, height: 22), at: CGPoint(x: 2870, y: 697), z: 4, in: scene)
@@ -213,12 +279,138 @@ enum WorldBuilder {
 
     private static func addNPC(_ name: String, look: CharacterLook, position: CGPoint, in scene: WorldScene) {
         let npc = CharacterNode(look: look)
-        npc.size = CGSize(width: 52, height: 88)
+        npc.size = CGSize(width: 68, height: 120)
         npc.position = position
         npc.zPosition = 15
         npc.name = name
-        if name == "npc_ahma_kitchen" { addBellyPatClue(to: npc) }
+        if name == "npc_ahma_kitchen" {
+            npc.zPosition = 4
+            addBellyPatClue(to: npc)
+        }
         scene.addChild(npc)
+    }
+
+    private static func buildLift(in scene: WorldScene) {
+        let shaft = SKShapeNode(rectOf: CGSize(width: 142, height: 650), cornerRadius: 8)
+        shaft.fillColor = PaletteUIColor.ink
+        shaft.strokeColor = PaletteUIColor.paper
+        shaft.lineWidth = 5
+        shaft.alpha = 0.94
+        shaft.position = CGPoint(x: 1900, y: 365)
+        shaft.zPosition = 1
+        shaft.name = "lift_shaft"
+        scene.addChild(shaft)
+
+        let car = SKNode()
+        car.position = CGPoint(x: 1900, y: 122)
+        car.zPosition = 10
+        car.name = "lift_car"
+        let cabin = SKShapeNode(rectOf: CGSize(width: 124, height: 158), cornerRadius: 8)
+        cabin.fillColor = PaletteUIColor.teal
+        cabin.strokeColor = PaletteUIColor.ink
+        cabin.lineWidth = 4
+        car.addChild(cabin)
+        let door = SKSpriteNode(color: PaletteUIColor.paper, size: CGSize(width: 72, height: 140))
+        door.position = CGPoint(x: 19, y: -3)
+        door.name = "lift_car_door"
+        car.addChild(door)
+        let seam = SKSpriteNode(color: PaletteUIColor.ink, size: CGSize(width: 3, height: 138))
+        seam.position = CGPoint(x: 19, y: -3)
+        car.addChild(seam)
+        let floor = SKSpriteNode(color: PaletteUIColor.wood, size: CGSize(width: 114, height: 8))
+        floor.position = CGPoint(x: 0, y: -72)
+        car.addChild(floor)
+        scene.addChild(car)
+    }
+
+    private static func buildLiftVignettes(in scene: WorldScene) {
+        let positions: [CGFloat] = [180, 270, 360, 450, 540]
+        let labels = ["L2 · Homework", "L3 · Dinner", "L4 · Getai", "L5 · Dancing", "L6 · Cat"]
+        for index in positions.indices {
+            let vignette = SKNode()
+            vignette.position = CGPoint(x: 2110, y: positions[index])
+            vignette.zPosition = 1
+            vignette.name = "lift_vignette_\(index + 2)"
+            let card = SKShapeNode(rectOf: CGSize(width: 144, height: 82), cornerRadius: 8)
+            card.fillColor = [PaletteUIColor.butter, PaletteUIColor.peach, PaletteUIColor.mint, PaletteUIColor.teal, PaletteUIColor.paper][index]
+            card.strokeColor = PaletteUIColor.ink
+            card.lineWidth = 3
+            vignette.addChild(card)
+            let floor = SKSpriteNode(color: PaletteUIColor.wood, size: CGSize(width: 126, height: 5))
+            floor.position = CGPoint(x: 0, y: -27)
+            vignette.addChild(floor)
+            let caption = SKLabelNode(text: labels[index])
+            caption.fontName = "AvenirNext-Bold"
+            caption.fontSize = 10
+            caption.fontColor = PaletteUIColor.ink
+            caption.position = CGPoint(x: 0, y: 30)
+            vignette.addChild(caption)
+
+            switch index {
+            case 0:
+                addMiniPerson(in: vignette, at: CGPoint(x: -32, y: -6), clothing: PaletteUIColor.teal)
+                let desk = SKSpriteNode(color: PaletteUIColor.wood, size: CGSize(width: 58, height: 7))
+                desk.position = CGPoint(x: 28, y: -10)
+                vignette.addChild(desk)
+                let book = SKSpriteNode(color: PaletteUIColor.rust, size: CGSize(width: 18, height: 5))
+                book.position = CGPoint(x: 28, y: -4)
+                vignette.addChild(book)
+            case 1:
+                let table = SKSpriteNode(color: PaletteUIColor.wood, size: CGSize(width: 62, height: 8))
+                table.position = CGPoint(x: 0, y: -9)
+                vignette.addChild(table)
+                addMiniPerson(in: vignette, at: CGPoint(x: -39, y: -4), clothing: PaletteUIColor.rust)
+                addMiniPerson(in: vignette, at: CGPoint(x: 0, y: 0), clothing: PaletteUIColor.teal)
+                addMiniPerson(in: vignette, at: CGPoint(x: 39, y: -4), clothing: PaletteUIColor.green)
+            case 2:
+                let tv = SKShapeNode(rectOf: CGSize(width: 42, height: 28), cornerRadius: 3)
+                tv.fillColor = PaletteUIColor.ink
+                tv.strokeColor = PaletteUIColor.teal
+                tv.lineWidth = 3
+                tv.position = CGPoint(x: 37, y: -3)
+                vignette.addChild(tv)
+                addMiniPerson(in: vignette, at: CGPoint(x: -30, y: -3), clothing: PaletteUIColor.peach)
+            case 3:
+                addMiniPerson(in: vignette, at: CGPoint(x: -24, y: -4), clothing: PaletteUIColor.rust)
+                addMiniPerson(in: vignette, at: CGPoint(x: 22, y: -4), clothing: PaletteUIColor.teal)
+                vignette.run(.repeatForever(.sequence([.rotate(toAngle: 0.035, duration: 0.5), .rotate(toAngle: -0.035, duration: 0.5)])), withKey: "dance")
+            default:
+                let ledge = SKSpriteNode(color: PaletteUIColor.wood, size: CGSize(width: 76, height: 8))
+                ledge.position = CGPoint(x: 0, y: -14)
+                vignette.addChild(ledge)
+                let cat = SKShapeNode(ellipseOf: CGSize(width: 42, height: 22))
+                cat.fillColor = PaletteUIColor.ink
+                cat.strokeColor = PaletteUIColor.ink
+                cat.position = CGPoint(x: 0, y: 0)
+                vignette.addChild(cat)
+                let head = SKShapeNode(circleOfRadius: 11)
+                head.fillColor = PaletteUIColor.ink
+                head.strokeColor = PaletteUIColor.ink
+                head.position = CGPoint(x: 22, y: 8)
+                vignette.addChild(head)
+                let tail = SKShapeNode(ellipseOf: CGSize(width: 30, height: 9))
+                tail.fillColor = PaletteUIColor.ink
+                tail.strokeColor = PaletteUIColor.ink
+                tail.position = CGPoint(x: -30, y: 13)
+                vignette.addChild(tail)
+            }
+            scene.addChild(vignette)
+        }
+    }
+
+    private static func addMiniPerson(in parent: SKNode, at point: CGPoint, clothing: SKColor) {
+        let body = SKShapeNode(rectOf: CGSize(width: 18, height: 28), cornerRadius: 6)
+        body.fillColor = clothing
+        body.strokeColor = PaletteUIColor.ink
+        body.lineWidth = 2
+        body.position = CGPoint(x: point.x, y: point.y - 8)
+        parent.addChild(body)
+        let head = SKShapeNode(circleOfRadius: 9)
+        head.fillColor = SKColor(red: 0.77, green: 0.62, blue: 0.48, alpha: 1)
+        head.strokeColor = PaletteUIColor.ink
+        head.lineWidth = 2
+        head.position = CGPoint(x: point.x, y: point.y + 12)
+        parent.addChild(head)
     }
 
     private static func addClueGlow(name: String, at point: CGPoint, size: CGSize, in scene: SKScene) {
@@ -257,7 +449,7 @@ enum WorldBuilder {
         hand.strokeColor = PaletteUIColor.ink
         hand.lineWidth = 2
         hand.position = CGPoint(x: 21, y: -6)
-        hand.zPosition = 2
+        hand.zPosition = 4
         hand.name = "clue_belly_pat_hand"
         hand.run(.repeatForever(.sequence([
             .move(to: CGPoint(x: 8, y: -17), duration: 0.35),

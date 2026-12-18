@@ -36,7 +36,7 @@ struct LanguagePicker: View {
             }
         }
         .padding(12)
-        .background(Palette.ink.opacity(0.42), in: RoundedRectangle(cornerRadius: 16))
+        .background(Palette.ink.opacity(0.94), in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func languageButton(_ lang: Lang, draft: Bool = false, enabled: Bool = true) -> some View {

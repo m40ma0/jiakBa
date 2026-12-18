@@ -119,13 +119,18 @@ private struct FlowTokens: View {
                                 Text("POJ · \(poj)").font(.caption2)
                             }
                             if state.save.settings.showHanzi, let hanzi = word.hanzi { Text(hanzi).font(.caption2) }
+                            if word.id == "w_makan", state.save.words[word.id]?.level == .mastered {
+                                Text(UIStrings.sharedWord.text(state.language))
+                                    .font(.caption2.bold())
+                                    .foregroundStyle(Palette.teal)
+                            }
                         }
                         .padding(6)
                         .foregroundStyle(Palette.ink)
                         .background(known ? Palette.mint : Palette.butter, in: RoundedRectangle(cornerRadius: 8))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(known ? "\(word.gloss.text(state.language)), \(word.roman)" : "Unknown word, spelled \(word.roman.map(String.init).joined(separator: "-")); double-tap to hear")
+                    .accessibilityLabel(known ? "\(word.gloss.text(state.language)), \(word.roman)\(word.id == "w_makan" && state.save.words[word.id]?.level == .mastered ? ", shared word" : "")" : "Unknown word, spelled \(word.roman.map(String.init).joined(separator: "-")); double-tap to hear")
                     .accessibilityHint("Plays the recorded Hokkien word")
                 }
             case let .particle(text), let .text(text):

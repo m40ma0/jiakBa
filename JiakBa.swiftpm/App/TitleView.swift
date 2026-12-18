@@ -13,7 +13,7 @@ struct TitleView: View {
                 LinearGradient(colors: [Palette.night, Palette.teal.opacity(0.85), Palette.paper], startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                 EstateSilhouette()
-                    .frame(height: proxy.size.height * 0.68)
+                    .frame(height: proxy.size.height * 0.84)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .accessibilityHidden(true)
                 VStack(spacing: 14) {
@@ -31,13 +31,16 @@ struct TitleView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 24)
                         .padding(.vertical, 16)
-                        .background(Palette.ink.opacity(0.55), in: RoundedRectangle(cornerRadius: 22))
+                        .background(Palette.ink.opacity(0.88), in: RoundedRectangle(cornerRadius: 22))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Jiak Ba? Have you eaten?")
                     Text("Best with sound  ◖))")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Palette.ink.opacity(0.82), in: Capsule())
 
                     LanguagePicker(state: state, showDraftLanguages: $showDraftLanguages)
                         .frame(maxWidth: 420)
@@ -52,13 +55,21 @@ struct TitleView: View {
                         Button { state.route = .realLife } label: {
                             Label(UIStrings.realLife.text(state.language), systemImage: "rectangle.3.group")
                                 .frame(minWidth: 180, minHeight: 60)
+                                .foregroundStyle(Palette.ink)
+                                .background(Palette.paper, in: RoundedRectangle(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.ink, lineWidth: 2))
                         }
-                        .buttonStyle(.bordered)
-                        .tint(.white)
+                        .buttonStyle(.plain)
                     }
                     HStack {
                         Button("Settings") { state.route = .settings }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Palette.ink.opacity(0.82), in: Capsule())
                         Button("About") { state.route = .about }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Palette.ink.opacity(0.82), in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.white)

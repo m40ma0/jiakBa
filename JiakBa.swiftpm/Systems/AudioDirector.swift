@@ -86,6 +86,15 @@ final class AudioDirector {
         }
     }
 
+    func duration(for lineID: String, caption: String, rate: Float = 1) -> TimeInterval {
+        switch VoiceBank.resolve(lineID, caption: caption) {
+        case let .recording(url):
+            return (try? AVAudioPlayer(contentsOf: url).duration).map { $0 / Double(max(rate, 0.25)) } ?? 1
+        case let .babble(data, _):
+            return (try? AVAudioPlayer(data: data).duration).map { $0 / Double(max(rate, 0.25)) } ?? 1
+        }
+    }
+
     func play(_ url: URL, rate: Float = 1) {
         guard let player = try? AVAudioPlayer(contentsOf: url) else { return }
         retainAndPlay(player, rate: rate, volume: Float(settings.voiceVolume * settings.masterVolume))

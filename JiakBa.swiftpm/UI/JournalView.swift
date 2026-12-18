@@ -121,7 +121,9 @@ struct JournalView: View {
 extension ConceptID {
     var symbolName: String {
         switch self {
-        case .eat, .full, .tasty: "takeoutbag.and.cup.and.straw"
+        case .eat: "fork.knife"
+        case .full: "face.smiling"
+        case .tasty: "star.fill"
         case .pain, .leg, .head, .stomach: "cross.case"
         case .drink, .water: "drop"
         case .sleep: "moon.zzz"

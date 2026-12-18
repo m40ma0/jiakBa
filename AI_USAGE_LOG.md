@@ -10,3 +10,10 @@
 - No family recordings or trained model were supplied, so no voice processing, model training or accuracy claim was produced. The app describes these assets as missing and keeps babble placeholders labelled.
 - No app build, automated test, content-check command or human user test was run. The user plans to test the complete app at the end.
 - During a later source-only completion pass, the assistant added a confirmation action that routes qualifying family-model predictions into the Journal, made empty Burmese Helper voice lists explicit, surfaced Helper voice credits, added recording input meters and pack relationship metadata, improved journal hints and daily story selection, fixed lift/navigation state tracking, and added Talk Board share/print, both-side favourites, sequential phrase playback, Voice Studio prompts and PNG art overrides. No model data or test results were fabricated.
+
+## 2026-12-18 — Overhaul Part A
+
+- An AI coding assistant followed Part A of the supplied look, motion and feel spec. It pinned the Prologue controls, synchronized beat progression with walking, removed timing labels, built the level-seven cutaway and moving lift vignette, adjusted character scale and title contrast, and added the greeting payoff, red seal animation, and distinct eat/full symbols.
+- The assistant ran `tools/typecheck.sh`; the Package.swift and full 61-file Catalyst checks passed with the Swift Playground SDK/plugin. The script emitted sandbox-application warnings but exited successfully.
+- The assistant ran `tools/content_check.sh`. It exited 1 because the required family recordings are not installed and reported draft language entries as unverified; its generated translation review sheet was refreshed. No content was marked verified.
+- No simulator or Swift Playground launch was run. The selected developer directory is Command Line Tools, and the user will test the app in Swift Playground. No later overhaul part was started.

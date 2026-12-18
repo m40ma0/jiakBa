@@ -7,6 +7,7 @@ import SpriteKit
 final class WorldScene: SKScene {
     weak var gameState: GameState?
     var player: CharacterNode?
+    var onPlayerArrival: ((ZoneID, ZoneID, Int) -> Void)?
     var systemReduceMotion = false
     private var cameraRig = CameraRig()
     private let mainCamera = SKCameraNode()
@@ -23,6 +24,8 @@ final class WorldScene: SKScene {
     private var liftRideDestination: ZoneID?
     private var liftRideCanSkip = false
     private var liftRideCompletion: (() -> Void)?
+    private var waitingForZone: ZoneID?
+    private var waitingCompletion: (() -> Void)?
     private let musicDirector = MusicDirector()
 
     init(state: GameState) {
@@ -30,7 +33,7 @@ final class WorldScene: SKScene {
         super.init(size: CGSize(width: 1024, height: 768))
         scaleMode = .resizeFill
         anchorPoint = .zero
-        backgroundColor = .black
+        backgroundColor = LightingSystem.skyColor(hour: state.worldHour)
         camera = mainCamera
         addChild(mainCamera)
         cameraRig.camera = mainCamera
@@ -102,14 +105,14 @@ final class WorldScene: SKScene {
            (path[index + 1] == .liftL7 || path[index + 1] == .liftL1) {
             player.walk(to: CGPoint(x: segment.x, y: segment.y + 52)) { [weak self] in
                 guard let self else { return }
-                self.currentZone = segment.zone
+                self.didArrive(at: segment.zone)
                 self.performLiftRide(to: path[index + 1]) { self.walk(path: path, index: index + 2) }
             }
             return
         }
         player.walk(to: CGPoint(x: segment.x, y: segment.y + 52)) { [weak self] in
             guard let self else { return }
-            self.currentZone = segment.zone
+            self.didArrive(at: segment.zone)
             self.walk(path: path, index: index + 1)
         }
     }
@@ -119,9 +122,14 @@ final class WorldScene: SKScene {
         AudioDirector.shared.playLiftDing()
         gameState?.soundCue = "Lift bell"
         let seen = gameState?.save.flags.contains("liftRideSeen") == true
+        let car = childNode(withName: "lift_car")
+        let shaftStart = CGPoint(x: 1900, y: player.position.y)
+        let shaftEnd = CGPoint(x: 1900, y: destination.y + 52)
+        car?.position = shaftStart
         guard !systemReduceMotion, gameState?.save.settings.reduceMotionOverride != true else {
             player.position = CGPoint(x: destination.x, y: destination.y + 52)
-            currentZone = zone
+            car?.position = shaftEnd
+            didArrive(at: zone)
             completion()
             return
         }
@@ -130,18 +138,17 @@ final class WorldScene: SKScene {
         liftRideCanSkip = seen
         liftRideCompletion = completion
         let duration: TimeInterval = seen ? 1.5 : 6
-        let fade = seen ? 0.3 : 1.2
-        let wait = duration - fade * 2
-        let arrive = SKAction.run { player.position = CGPoint(x: destination.x, y: destination.y + 52) }
+        let enterCar = SKAction.move(to: shaftStart, duration: 0.25)
+        let ride = SKAction.move(to: shaftEnd, duration: duration)
+        ride.timingMode = .easeInEaseOut
+        let exitCar = SKAction.move(to: CGPoint(x: destination.x, y: destination.y + 52), duration: 0.35)
+        let carRide = SKAction.move(to: shaftEnd, duration: duration)
+        carRide.timingMode = .easeInEaseOut
+        let hideInsideCar = SKAction.run { player.zPosition = 9 }
+        let stepOut = SKAction.run { player.zPosition = 20 }
         let complete = SKAction.run { [weak self] in self?.completeLiftRide(to: zone) }
-        let ride = SKAction.sequence([
-            .fadeAlpha(to: 0.2, duration: fade),
-            .wait(forDuration: wait),
-            arrive,
-            .fadeAlpha(to: 1, duration: fade),
-            complete
-        ])
-        player.run(ride, withKey: "liftRide")
+        player.run(.sequence([enterCar, hideInsideCar, ride, exitCar, stepOut, complete]), withKey: "liftRide")
+        car?.run(.sequence([.move(to: shaftStart, duration: 0.25), carRide]), withKey: "liftCar")
     }
 
     private func finishActiveLiftRide() {
@@ -150,12 +157,17 @@ final class WorldScene: SKScene {
               let player else { return }
         player.removeAction(forKey: "liftRide")
         player.position = CGPoint(x: destination.x, y: destination.y + 52)
+        player.zPosition = 20
         player.alpha = 1
+        if let car = childNode(withName: "lift_car") {
+            car.removeAction(forKey: "liftCar")
+            car.position = CGPoint(x: 1900, y: destination.y + 52)
+        }
         completeLiftRide(to: zone)
     }
 
     private func completeLiftRide(to zone: ZoneID) {
-        currentZone = zone
+        didArrive(at: zone)
         liftRideDestination = nil
         liftRideCanSkip = false
         let completion = liftRideCompletion
@@ -164,6 +176,26 @@ final class WorldScene: SKScene {
     }
 
     func goTo(_ zone: ZoneID) { move(to: zone) }
+
+    func waitPlayerAt(_ zone: ZoneID, completion: (() -> Void)? = nil) {
+        guard currentZone != zone else { completion?(); return }
+        waitingForZone = zone
+        waitingCompletion = completion
+        move(to: zone)
+    }
+
+    private func didArrive(at zone: ZoneID) {
+        let previousZone = currentZone
+        let beatIndex = gameState?.save.prologueBeat ?? -1
+        currentZone = zone
+        if waitingForZone == zone {
+            let completion = waitingCompletion
+            waitingForZone = nil
+            waitingCompletion = nil
+            completion?()
+        }
+        onPlayerArrival?(zone, previousZone, beatIndex)
+    }
 
     func handleWorldTap(at point: CGPoint) {
         if gameState?.save.prologueCompleted == false,
@@ -239,6 +271,7 @@ final class WorldScene: SKScene {
     }
 
     func updateTime(hour: Double) {
+        backgroundColor = LightingSystem.skyColor(hour: hour)
         updateLighting(hour: hour)
         if worldAudioActive, let gameState {
             AudioDirector.shared.startAmbience(zone: currentZone, weather: gameState.weather, hour: hour, settings: gameState.save.settings)

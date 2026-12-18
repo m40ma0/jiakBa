@@ -20,14 +20,14 @@ The app source now covers the story, world, learning loop, recording tools, acce
 
 ## Decisions
 
-- The user directed us to continue through all implementation phases and test the complete app at the end. This supersedes the kickoff prompt's “wait for `next`” gates for this work.
+- The current Overhaul Spec gates work by part: finish Part A, then wait for the user's “next” before starting Part B.
 - The manifest keeps its generated product name; only the requested resources, landscape and microphone settings were added. It still names the product “My App”.
 - Hokkien and non-English text remain draft content; no verified flags were added.
 - The app has no network code. The Prologue does not ask for microphone access. Live Ear and Voice Studio recording show an explanation and request permission only after the user continues.
 - The debug menu is enabled for the current testing pass (`Tuning.debugEnabled = true`); Phase 12 includes restoring it to `false`.
 - The Ear can add only installed family-model labels at 60% confidence or higher to the Body Journal page; built-in SoundAnalysis labels are never treated as Hokkien words.
 - Voice credits read the local Family and Helper pack manifests. Burmese cannot be selected because the kit supplies no Myanmar UI or phrase translations.
-- `tools/ContentCheck.swift` includes chapter, daily, neighbour-story and translation checks and generates the review sheet; it remains unrun until the user starts end-of-project validation.
+- `tools/ContentCheck.swift` includes chapter, daily, neighbour-story and translation checks and generates the review sheet. Part A's content check ran; the required family audio remains missing.
 - Family recordings and the trained Ear model are absent. The app displays a captioned synthetic placeholder for missing voices and a no-prediction state for the missing model.
 - Core and full Catalyst source typechecks have been run. Swift Playground launch, device, content-check and participant tests remain unrun; no phase is claimed as runtime-validated.
 
@@ -47,6 +47,15 @@ The app source now covers the story, world, learning loop, recording tools, acce
 - Ask a Singapore Hokkien speaker to review every Hokkien line and word, including the dialect spellings and care phrases; keep all verification flags false until that review happens.
 - Ask native Indonesian and Filipino speakers to review their drafts. Burmese UI and phrase text are currently blank, so do not present fallback English as Burmese.
 - Provide native-speaker-approved content for the Talk Board concepts “lonely”, “happy” and “call my family”; the pictograms are present but there are no reviewed word entries to attach.
+
+## Overhaul Part A — 2026-12-18
+
+- Reworked the Prologue card so its reply and continue controls stay pinned, removed beat timing labels, and made story transitions wait for Siti to walk to the next zone. The SpriteView now fills the game view; SwiftUI overlay regions are excluded from world-tap handling.
+- Added the level-seven cutaway wall, window, floor, skirting, room dividers, ceiling lamp, seated-table layout and a moving lift with five neighbour vignettes. Flat characters now fill about 18–20% of the visible world height at the requested focus zoom; the flat number sits clear of the plants.
+- Added the post-reply `u_p03` payoff and “Shared word!” marker, a red seal animation, distinct eat/full pictograms, high-contrast reply controls without IDs, and a more readable title screen.
+- `tools/typecheck.sh` passed the Package.swift check and the full 61-file Catalyst check using the Swift Playground SDK/plugin. The script prints `sandbox-exec: sandbox_apply: Operation not permitted` warnings, but exited 0.
+- `tools/content_check.sh` ran and exited 1 because the required family audio files are absent; it listed draft strings as unverified and generated `docs/TRANSLATION_REVIEW.md`. No verification flags were changed.
+- Command Line Tools are selected (`xcode-select -p` returns `/Library/Developer/CommandLineTools`), so this environment did not provide an Xcode simulator run. Swift Playground runtime testing remains with the user. Part B has not started.
 
 ## Asset locations
 

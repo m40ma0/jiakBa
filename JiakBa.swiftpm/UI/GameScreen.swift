@@ -14,11 +14,14 @@ struct GameScreen: View {
     }
 
     var body: some View {
+        GeometryReader { viewport in
         ZStack {
             SpriteView(scene: holder.scene, options: [.ignoresSiblingOrder])
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
                 .onTapGesture(coordinateSpace: .local) { location in
+                    guard !isOverlayTap(location, viewport: viewport.size) else { return }
                     holder.scene.handleWorldTap(at: holder.scene.convertPoint(fromView: location))
                 }
                 .onChange(of: state.worldHour) { _, hour in holder.scene.updateTime(hour: hour) }
@@ -36,13 +39,14 @@ struct GameScreen: View {
                             ExplorePanel(state: state, holder: holder)
                                 .frame(width: min(310, proxy.size.width * 0.28), height: min(390, proxy.size.height * 0.70))
                         }
-                        ScrollView(.vertical) {
-                            Group {
-                                if state.save.prologueCompleted { ChapterOneView(state: state) }
-                                else { PrologueStoryView(state: state) }
+                        Group {
+                            if state.save.prologueCompleted {
+                                ScrollView(.vertical) { ChapterOneView(state: state) }
+                            } else {
+                                PrologueStoryView(state: state) {
+                                    advancePrologue(holder: holder)
+                                }
                             }
-                            .frame(maxWidth: 920)
-                            .frame(maxWidth: .infinity, alignment: .center)
                         }
                         .frame(maxWidth: exploreIsVisible ? .infinity : 920)
                         .frame(height: min(230, proxy.size.height * 0.30))
@@ -76,19 +80,32 @@ struct GameScreen: View {
             holder.scene.updateMemories(state.save.memories)
             holder.scene.updateGarden(state.save.garden)
             holder.scene.updateBreakfastStreak(state.save.breakfast.streak)
+            holder.scene.onPlayerArrival = { zone, previousZone, beatIndex in
+                guard !state.save.prologueCompleted,
+                      beatIndex == state.save.prologueBeat,
+                      state.canAdvancePrologue,
+                      Prologue.beats.indices.contains(beatIndex + 1),
+                      previousZone != zone,
+                      Prologue.beats[beatIndex].zone != zone,
+                      Prologue.beats[beatIndex + 1].zone == zone else { return }
+                state.advancePrologue()
+            }
             holder.scene.resumeAudio()
             holder.scene.systemReduceMotion = systemReduceMotion
             syncStoryWorld(holder: holder)
         }
-        .onDisappear { holder.scene.stopAudio() }
+        .onDisappear {
+            holder.scene.onPlayerArrival = nil
+            holder.scene.stopAudio()
+        }
         .onChange(of: state.save.prologueBeat) { _, _ in syncStoryWorld(holder: holder) }
         .onChange(of: systemReduceMotion) { _, enabled in holder.scene.systemReduceMotion = enabled }
         .onChange(of: state.save.prologueCompleted) { _, completed in
-            if completed { holder.scene.goTo(.kopitiam) }
+            if completed { holder.scene.waitPlayerAt(.kopitiam) }
         }
         .onChange(of: state.save.chapterOneBeat) { _, beat in
             if state.save.prologueCompleted {
-                holder.scene.goTo(ChapterOne.beats[min(beat, ChapterOne.beats.count - 1)].zone)
+                holder.scene.waitPlayerAt(ChapterOne.beats[min(beat, ChapterOne.beats.count - 1)].zone)
             }
         }
         .onChange(of: state.requestedZone) { _, zone in
@@ -105,22 +122,42 @@ struct GameScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: Platform.switchControlStatusDidChangeNotification)) { _ in
             state.showExplorePanel = Platform.shouldShowExplorePanel
         }
+        }
+    }
+
+    private func isOverlayTap(_ point: CGPoint, viewport: CGSize) -> Bool {
+        if point.y < 120 || point.y > viewport.height * 0.66 { return true }
+        let exploreVisible = state.showExplorePanel || state.debugExploreOverride
+        return exploreVisible && point.x < min(340, viewport.width * 0.32) && point.y > viewport.height * 0.25
     }
 
     private func syncStoryWorld(holder: SceneHolder) {
         if state.save.prologueCompleted {
             let index = min(max(state.save.chapterOneBeat, 0), ChapterOne.beats.count - 1)
-            holder.scene.goTo(ChapterOne.beats[index].zone)
+            holder.scene.waitPlayerAt(ChapterOne.beats[index].zone)
             return
         }
         let beat = Prologue.beats[min(max(state.save.prologueBeat, 1), Prologue.beats.count - 1)]
-        holder.scene.goTo(beat.zone)
+        holder.scene.waitPlayerAt(beat.zone)
         let storyHours: [Double] = [18, 18.2, 18.5, 18.7, 18.9, 21, 21.3, 6, 6.2]
         state.worldHour = storyHours[min(max(state.save.prologueBeat, 1), storyHours.count - 1)]
         if state.save.prologueBeat == 1 { state.playStormSequence() }
         if beat.id == "memory", state.save.flags.insert("stallMemorySeen").inserted {
             state.save.completedMoments.insert("m_prologue")
             holder.scene.playMemoryFlashback()
+        }
+    }
+
+    private func advancePrologue(holder: SceneHolder) {
+        guard state.save.prologueBeat < Prologue.beats.count - 1 else {
+            state.advancePrologue()
+            return
+        }
+        let nextBeat = Prologue.beats[state.save.prologueBeat + 1]
+        holder.scene.waitPlayerAt(nextBeat.zone) {
+            guard state.save.prologueBeat < Prologue.beats.count - 1,
+                  Prologue.beats[state.save.prologueBeat + 1].zone == nextBeat.zone else { return }
+            state.advancePrologue()
         }
     }
 }
@@ -171,37 +208,46 @@ private struct GameHUD: View {
 
 private struct PrologueStoryView: View {
     @ObservedObject var state: GameState
+    let onAdvance: () -> Void
     private var beatIndex: Int { min(max(state.save.prologueBeat, 1), Prologue.beats.count - 1) }
     private var beat: PrologueBeat { Prologue.beats[beatIndex] }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
-                if !beat.time.isEmpty { Text(beat.time).font(.caption.weight(.bold)).foregroundStyle(Palette.teal) }
-                Spacer()
-                Text("PROLOGUE").font(.caption2.weight(.black)).tracking(1.3)
+                Text(beat.title.text(state.language)).font(.headline.bold()).lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 8)
+                Text("PROLOGUE").font(.caption2.weight(.black)).tracking(1.2)
             }
-            Text(beat.title.text(state.language)).font(.title2.bold()).minimumScaleFactor(0.8)
-            Text(beat.caption.text(state.language)).font(.body).fixedSize(horizontal: false, vertical: true)
-            if let id = beat.utteranceID, let utterance = Utterances.byID[id] {
-                DialogueView(state: state, utterance: utterance)
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(beat.caption.text(state.language)).font(.body).fixedSize(horizontal: false, vertical: true)
+                    if let id = beat.utteranceID, let utterance = Utterances.byID[id] {
+                        DialogueView(state: state, utterance: utterance)
+                    }
+                    middleContent
+                }
             }
-            beatControls
+            .scrollIndicators(.hidden)
+            pinnedReplies
             HStack {
-                Button("Skip this beat") { state.advancePrologue() }
+                Button("Skip this beat", systemImage: "forward.end") { onAdvance() }
                     .font(.body.weight(.semibold))
+                    .labelStyle(.titleAndIcon)
+                    .buttonStyle(.bordered)
+                    .tint(Palette.ink)
+                    .foregroundStyle(Palette.ink)
                     .accessibilityHint("Moves to the next story beat")
                 Spacer()
                 Button(beatIndex == Prologue.beats.count - 1 ? "Continue: Chapter 1" : "Continue") {
-                    if beatIndex == Prologue.beats.count - 1 { state.advancePrologue() }
-                    else { state.advancePrologue() }
+                    onAdvance()
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(!canContinue)
-                .accessibilityHint(canContinue ? "Advances the story" : "Complete the greeting and talk board first")
+                .disabled(!state.canAdvancePrologue)
+                .accessibilityHint(state.canAdvancePrologue ? "Advances the story" : "Complete the greeting and talk board first")
             }
         }
-        .padding(16)
+        .padding(10)
         .foregroundStyle(Palette.ink)
         .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(Palette.ink, lineWidth: 2))
@@ -212,7 +258,7 @@ private struct PrologueStoryView: View {
         .accessibilityElement(children: .contain)
     }
 
-    @ViewBuilder private var beatControls: some View {
+    @ViewBuilder private var middleContent: some View {
         switch beatIndex {
         case 3:
             Text(EnglishLines.byID["j01"]!.text.text(state.language))
@@ -220,24 +266,10 @@ private struct PrologueStoryView: View {
                 .padding(10)
                 .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
         case 4:
-            if state.save.sealedPages.contains("pg_greeting") {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Talk Board · choose a reply").font(.headline)
-                    ResponseButton(state: state, responseID: "r01")
-                    if state.playedResponseIDs.contains("r01"), let afterGreeting = Utterances.byID["u_p03"] {
-                        DialogueView(state: state, utterance: afterGreeting)
-                        if state.save.words["w_makan"]?.level == .mastered {
-                            Label("Shared word! makan means eat", systemImage: "sparkles")
-                                .font(.subheadline.bold())
-                                .padding(8)
-                                .foregroundStyle(Palette.ink)
-                                .background(Palette.mint, in: RoundedRectangle(cornerRadius: 10))
-                        } else {
-                            Button("I understand makan") { state.markSharedWordLearned("w_makan") }
-                                .buttonStyle(.bordered)
-                        }
-                    }
-                }
+            if state.save.sealedPages.contains("pg_greeting"),
+               (state.playedResponseIDs.contains("r01") || state.playedResponseIDs.contains("r16")),
+               let afterGreeting = Utterances.byID["u_p03"] {
+                DialogueView(state: state, utterance: afterGreeting)
             }
         case 5:
             Button {
@@ -247,15 +279,9 @@ private struct PrologueStoryView: View {
                 .accessibilityHint("Uses an installed on-device model; no microphone is requested in the Prologue")
             if let message = state.earMessage { Text(message).font(.caption).foregroundStyle(Palette.rust) }
         case 6:
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    ResponseButton(state: state, responseID: "r02")
-                    ResponseButton(state: state, responseID: "r03")
-                }
-                if state.playedResponseIDs.isSuperset(of: ["r02", "r03"]), let reply = Utterances.byID["u_p05"] {
-                    DialogueView(state: state, utterance: reply)
-                    Text(UIStrings.n01.text(state.language)).font(.subheadline)
-                }
+            if state.playedResponseIDs.isSuperset(of: ["r02", "r03"]), let reply = Utterances.byID["u_p05"] {
+                DialogueView(state: state, utterance: reply)
+                Text(UIStrings.n01.text(state.language)).font(.subheadline)
             }
         case 7:
             VStack(alignment: .leading, spacing: 8) {
@@ -279,14 +305,21 @@ private struct PrologueStoryView: View {
         }
     }
 
-    private var canContinue: Bool {
-        if beatIndex == 4 {
-            return state.save.sealedPages.contains("pg_greeting")
-                && state.playedResponseIDs.contains("r01")
-                && state.save.words["w_makan"]?.level == .mastered
+    @ViewBuilder private var pinnedReplies: some View {
+        switch beatIndex {
+        case 4 where state.save.sealedPages.contains("pg_greeting"):
+            HStack(spacing: 8) {
+                ResponseButton(state: state, responseID: "r01")
+                ResponseButton(state: state, responseID: "r16")
+            }
+        case 6:
+            HStack(spacing: 8) {
+                ResponseButton(state: state, responseID: "r02")
+                ResponseButton(state: state, responseID: "r03")
+            }
+        default:
+            EmptyView()
         }
-        if beatIndex == 6 { return state.playedResponseIDs.contains("r02") && state.playedResponseIDs.contains("r03") }
-        return true
     }
 
 }
@@ -302,12 +335,13 @@ private struct ResponseButton: View {
         } label: {
             VStack(spacing: 3) {
                 Text(response.meaning.text(state.language)).font(.headline)
-                Text(responseID.uppercased()).font(.caption2.weight(.bold))
             }
             .frame(maxWidth: .infinity, minHeight: 52)
+            .foregroundStyle(.white)
         }
         .buttonStyle(.borderedProminent)
-        .accessibilityLabel("\(response.meaning.text(state.language)), \(responseID)")
+        .tint(Palette.teal)
+        .accessibilityLabel(response.meaning.text(state.language))
         .accessibilityHint("Plays a family recording if one is installed; otherwise a labelled placeholder sound")
     }
 }

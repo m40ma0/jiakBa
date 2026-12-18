@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @ObservedObject var state: GameState
     @Environment(\.dynamicTypeSize) private var systemDynamicTypeSize
+    @State private var sealStampVisible = false
 
     var body: some View {
         Group {
@@ -43,6 +44,34 @@ struct RootView: View {
                             if state.toast == toast { state.toast = nil }
                         }
                     }
+            }
+        }
+        .overlay {
+            if sealStampVisible {
+                VStack(spacing: 1) {
+                    Text(Words.byID["w_jiak"]?.hanzi ?? "✦")
+                        .font(.system(size: 40, weight: .black, design: .rounded))
+                    Text("SEALED")
+                        .font(.caption.weight(.black))
+                        .tracking(2)
+                }
+                .foregroundStyle(Palette.red)
+                .padding(14)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.red, lineWidth: 5))
+                .rotationEffect(.degrees(-11))
+                .transition(.scale(scale: 1.7).combined(with: .opacity))
+                .allowsHitTesting(false)
+                .accessibilityLabel("Journal page sealed")
+            }
+        }
+        .onChange(of: state.sealStampCount) { _, count in
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(240))
+                guard state.sealStampCount == count else { return }
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.55)) { sealStampVisible = true }
+                try? await Task.sleep(for: .seconds(1.05))
+                guard state.sealStampCount == count else { return }
+                withAnimation(.easeOut(duration: 0.25)) { sealStampVisible = false }
             }
         }
         .animation(.easeInOut(duration: 0.2), value: state.toast)

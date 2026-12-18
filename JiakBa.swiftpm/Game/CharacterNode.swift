@@ -30,7 +30,7 @@ final class CharacterNode: SKSpriteNode {
     init(look: CharacterLook? = nil) {
         let look = look ?? .siti
         let texture = ArtFactory.characterTexture(look: look)
-        super.init(texture: texture, color: .clear, size: CGSize(width: 58, height: 100))
+        super.init(texture: texture, color: .clear, size: CGSize(width: 64, height: 110))
         name = look.id
         zPosition = 20
         let idle = SKAction.repeatForever(.sequence([.scaleY(to: 1.015, duration: 1.1), .scaleY(to: 1, duration: 1.1)]))
