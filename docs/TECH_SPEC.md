@@ -5,6 +5,8 @@ The app has a SwiftUI shell, a SpriteKit world and SwiftUI overlays. `GameState`
 ## 1. Project setup (Swift Playground 4.7)
 **Step 0 (done by the human; see BUILD_PLAN):** In Swift Playground, create a new **App** named `JiakBa`. Save or move it to `<repo>/JiakBa.swiftpm`, run it once (blank app), and close it.
 
+Resource lookup goes through `ResourceLocator`: Swift Playground puts processed resources in the main app bundle, while Xcode may put them in a nested resource bundle. Do not rely on a generated SwiftPM resource bundle in Playground builds.
+
 Edits Claude may make to `Package.swift`, and only these:
 1. Add `resources: [.process("Resources")]` to the existing `executableTarget`, and create `Resources/` with a placeholder file so the folder is never empty.
 2. Add the microphone capability. **Preferred:** the human adds it in Swift Playground (App Settings → Capabilities → Microphone). **Fallback:** add it to the `.iOSApplication(...)` product:

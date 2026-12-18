@@ -35,7 +35,7 @@ if [[ -d "$PLAYGROUND_SDK" && -f "$MANIFEST_INTERFACE" ]]; then
     fi
     mkdir -p "$MODULE_CACHE_DIR/manifest"
     printf 'Type-checking Package.swift against Swift Playground AppleProductTypes…\n'
-    swiftc -typecheck -parse-as-library \
+    swiftc -D SWIFT_PACKAGE -D DEBUG -typecheck -parse-as-library \
         -module-name JiakBaPackageManifest \
         -module-cache-path "$MODULE_CACHE_DIR/manifest" \
         -swift-version "$SWIFTVER" \
@@ -48,6 +48,18 @@ if [[ -d "$PLAYGROUND_SDK" && -f "$MANIFEST_INTERFACE" ]]; then
 else
     printf 'Skipping Package.swift typecheck: AppleProductTypes or the Swift Playground SDK was not found in %s.\n' \
         "$PLAYGROUND_CONTENTS" >&2
+fi
+
+APP_SDK="$SDK"
+APP_SDK_LABEL="macOS SDK $SDK_VERSION"
+PLAYGROUND_PLUGIN_DIR="$PLAYGROUND_CONTENTS/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins"
+PLAYGROUND_PLUGIN_SERVER=""
+if [[ -d "$PLAYGROUND_SDK" && -f "$PLAYGROUND_PLUGIN_DIR/libSwiftUIMacros.dylib" ]]; then
+    PLAYGROUND_PLUGIN_SERVER="$(xcrun --find swift-plugin-server 2>/dev/null || true)"
+    if [[ -n "$PLAYGROUND_PLUGIN_SERVER" ]]; then
+        APP_SDK="$PLAYGROUND_SDK"
+        APP_SDK_LABEL="Swift Playground SDK"
+    fi
 fi
 
 FILES=()
@@ -123,19 +135,32 @@ if (( ${#FILES[@]} == 0 )); then
 fi
 
 if [[ "$MODE" == "--core" ]]; then
-    printf 'Type-checking %d core Swift files with macOS SDK %s (Swift %s, Mac Catalyst)…\n' \
-        "${#FILES[@]}" "$SDK_VERSION" "$SWIFTVER"
+    printf 'Type-checking %d core Swift files with %s (Swift %s, Mac Catalyst)…\n' \
+        "${#FILES[@]}" "$APP_SDK_LABEL" "$SWIFTVER"
 else
-    printf 'Type-checking %d Swift app files with macOS SDK %s (Swift %s, Mac Catalyst)…\n' \
-        "${#FILES[@]}" "$SDK_VERSION" "$SWIFTVER"
+    printf 'Type-checking %d Swift app files with %s (Swift %s, Mac Catalyst)…\n' \
+        "${#FILES[@]}" "$APP_SDK_LABEL" "$SWIFTVER"
 fi
 
-swiftc -typecheck -parse-as-library \
-    -module-name JiakBa \
-    -module-cache-path "$MODULE_CACHE_DIR" \
-    -swift-version "$SWIFTVER" \
-    -sdk "$SDK" \
-    -target "$(uname -m)-apple-ios26.0-macabi" \
-    -Fsystem "$SDK/System/iOSSupport/System/Library/Frameworks" \
-    -I "$SDK/System/iOSSupport/usr/lib/swift" \
-    "${FILES[@]}"
+if [[ -n "$PLAYGROUND_PLUGIN_SERVER" ]]; then
+    swiftc -D SWIFT_PACKAGE -D DEBUG -typecheck -parse-as-library \
+        -module-name JiakBa \
+        -module-cache-path "$MODULE_CACHE_DIR" \
+        -swift-version "$SWIFTVER" \
+        -sdk "$APP_SDK" \
+        -target "$(uname -m)-apple-ios26.0-macabi" \
+        -Fsystem "$APP_SDK/System/iOSSupport/System/Library/Frameworks" \
+        -I "$APP_SDK/System/iOSSupport/usr/lib/swift" \
+        -external-plugin-path "$PLAYGROUND_PLUGIN_DIR#$PLAYGROUND_PLUGIN_SERVER" \
+        "${FILES[@]}"
+else
+    swiftc -D SWIFT_PACKAGE -D DEBUG -typecheck -parse-as-library \
+        -module-name JiakBa \
+        -module-cache-path "$MODULE_CACHE_DIR" \
+        -swift-version "$SWIFTVER" \
+        -sdk "$APP_SDK" \
+        -target "$(uname -m)-apple-ios26.0-macabi" \
+        -Fsystem "$APP_SDK/System/iOSSupport/System/Library/Frameworks" \
+        -I "$APP_SDK/System/iOSSupport/usr/lib/swift" \
+        "${FILES[@]}"
+fi

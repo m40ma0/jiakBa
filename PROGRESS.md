@@ -59,5 +59,6 @@ The app source now covers the story, world, learning loop, recording tools, acce
 ## Swift Playground gotchas
 
 - The `.iOSApplication` arguments in `JiakBa.swiftpm/Package.swift` must follow AppleProductTypes declaration order. Put `capabilities` after `supportedInterfaceOrientations` to avoid “Incorrect argument labels in call”.
+- Swift Playground does not generate `Bundle.module`; `ResourceLocator` searches the main bundle, nested resource bundles, then its filename index.
 - Open the repository copy at `JiakBa.swiftpm`; the package product label remains “My App” until renamed in Swift Playgrounds.
 - No app build or runtime validation has been done yet. Record any Swift Playground-specific issue here after the user's end-to-end test.
