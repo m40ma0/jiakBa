@@ -140,7 +140,6 @@ final class GameState: ObservableObject {
         AudioDirector.shared.playSeal()
         Haptics.light()
         AudioDirector.shared.playMusic(warmth: save.warmth, settings: save.settings)
-        soundCue = "Journal page stamped · seal thunk"
     }
 
     func playResponse(_ id: String, rate: Float = 1) {
@@ -169,7 +168,6 @@ final class GameState: ObservableObject {
             toast = save.settings.alwaysCaptions ? caption : nil
         }
         AudioDirector.shared.playFamilyLine(response.audioID ?? id, caption: caption, rate: rate)
-        soundCue = "Voice played · \(response.meaning.text(language))"
     }
 
     func markEarUnavailable() {
@@ -316,7 +314,6 @@ final class GameState: ObservableObject {
         var progress = save.words[id] ?? WordProgress()
         SpacedRepetition.markCorrect(&progress, today: simulationDate)
         save.words[id] = progress
-        soundCue = "Review complete · next practice in \(SpacedRepetition.intervals[progress.box]) day(s)"
     }
 
     func markReviewAgain(_ id: String) {

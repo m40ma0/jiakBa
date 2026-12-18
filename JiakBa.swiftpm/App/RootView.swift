@@ -14,7 +14,6 @@ struct RootView: View {
             case .about: AboutView(state: state)
             }
         }
-        .preferredColorScheme(state.save.settings.highContrast ? .light : nil)
         .environment(\.dynamicTypeSize, adjustedDynamicTypeSize)
         .tint(Palette.teal)
         .onAppear { AudioDirector.shared.applySettings(state.save.settings) }
@@ -33,14 +32,20 @@ struct RootView: View {
                     .background(Palette.ink, in: Capsule())
                     .foregroundStyle(.white)
                     .padding(.top, 12)
+                    .contentShape(Capsule())
+                    .onTapGesture { }
                     .accessibilityAddTraits(.updatesFrequently)
-                    .onAppear {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                    .transition(.opacity)
+                    .task(id: toast) {
+                        try? await Task.sleep(for: .seconds(2))
+                        guard !Task.isCancelled else { return }
+                        withAnimation(.easeOut(duration: 0.35)) {
                             if state.toast == toast { state.toast = nil }
                         }
                     }
             }
         }
+        .animation(.easeInOut(duration: 0.2), value: state.toast)
     }
 
     private var adjustedDynamicTypeSize: DynamicTypeSize {

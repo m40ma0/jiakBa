@@ -31,7 +31,8 @@ enum WorldBuilder {
     private static func buildHDB(in scene: WorldScene) {
         let wall = SKSpriteNode(color: PaletteUIColor.paper, size: CGSize(width: 1800, height: 2220))
         wall.position = CGPoint(x: 2600, y: 1170)
-        wall.zPosition = -30
+        // The facade stays behind every room prop (z >= 2) and character (z >= 15).
+        wall.zPosition = -50
         wall.name = "HDB Block 88"
         scene.addChild(wall)
         for floor in 0..<12 {
@@ -170,8 +171,8 @@ enum WorldBuilder {
         addNPC("npc_aunties", look: .auntie, position: CGPoint(x: 2395, y: 615), in: scene)
         addNPC("npc_aunties_2", look: .auntie, position: CGPoint(x: 2450, y: 615), in: scene)
         addNPC("npc_ahHuat", look: .ahHuat, position: CGPoint(x: 4820, y: 174), in: scene)
-        addNPC("npc_ahma_kitchen", look: .ahma, position: CGPoint(x: 2960, y: 612), in: scene)
-        addNPC("npc_ahma_bedroom", look: .ahma, position: CGPoint(x: 3780, y: 612), in: scene)
+        addNPC("npc_ahma_kitchen", look: .ahma, position: CGPoint(x: 3200, y: 612), in: scene)
+        addNPC("npc_ahma_bedroom", look: .ahma, position: CGPoint(x: 3940, y: 612), in: scene)
         addNPC("npc_jun", look: .jun, position: CGPoint(x: 2545, y: 612), in: scene)
         addNPC("npc_rajan", look: .rajan, position: CGPoint(x: 4690, y: 174), in: scene)
     }
@@ -182,6 +183,7 @@ enum WorldBuilder {
         prop("breakfast_shelf", color: PaletteUIColor.wood, size: CGSize(width: 300, height: 12), at: CGPoint(x: 2940, y: 742), z: 4, in: scene)
         prop("kitchen_table", color: PaletteUIColor.wood, size: CGSize(width: 145, height: 13), at: CGPoint(x: 3010, y: 586), z: 5, in: scene)
         prop("bowl", color: PaletteUIColor.butter, size: CGSize(width: 34, height: 19), at: CGPoint(x: 3010, y: 602), z: 6, in: scene)
+        addClueGlow(name: "clue_bowl_glow", at: CGPoint(x: 3010, y: 602), size: CGSize(width: 76, height: 56), in: scene)
         prop("wok", color: PaletteUIColor.ink, size: CGSize(width: 48, height: 22), at: CGPoint(x: 2870, y: 697), z: 4, in: scene)
         prop("living_sofa", color: PaletteUIColor.teal, size: CGSize(width: 170, height: 52), at: CGPoint(x: 3295, y: 598), z: 4, in: scene)
         prop("television", color: PaletteUIColor.ink, size: CGSize(width: 78, height: 56), at: CGPoint(x: 3430, y: 665), z: 5, in: scene)
@@ -215,7 +217,55 @@ enum WorldBuilder {
         npc.position = position
         npc.zPosition = 15
         npc.name = name
+        if name == "npc_ahma_kitchen" { addBellyPatClue(to: npc) }
         scene.addChild(npc)
+    }
+
+    private static func addClueGlow(name: String, at point: CGPoint, size: CGSize, in scene: SKScene) {
+        let glow = SKShapeNode(ellipseOf: size)
+        glow.fillColor = .clear
+        glow.strokeColor = PaletteUIColor.butter
+        glow.lineWidth = 4
+        glow.alpha = 0.8
+        glow.position = point
+        glow.zPosition = 8
+        glow.name = name
+        glow.run(.repeatForever(.sequence([
+            .fadeAlpha(to: 0.35, duration: 0.7),
+            .fadeAlpha(to: 0.9, duration: 0.7)
+        ])), withKey: "clueGlow")
+        scene.addChild(glow)
+    }
+
+    private static func addBellyPatClue(to ahMa: CharacterNode) {
+        let glow = SKShapeNode(ellipseOf: CGSize(width: 70, height: 52))
+        glow.fillColor = .clear
+        glow.strokeColor = PaletteUIColor.butter
+        glow.lineWidth = 4
+        glow.alpha = 0.8
+        glow.position = CGPoint(x: 0, y: -17)
+        glow.zPosition = -1
+        glow.name = "clue_belly_glow"
+        glow.run(.repeatForever(.sequence([
+            .fadeAlpha(to: 0.35, duration: 0.7),
+            .fadeAlpha(to: 0.9, duration: 0.7)
+        ])), withKey: "clueGlow")
+        ahMa.addChild(glow)
+
+        let hand = SKShapeNode(circleOfRadius: 8)
+        hand.fillColor = SKColor(red: 0.77, green: 0.62, blue: 0.48, alpha: 1)
+        hand.strokeColor = PaletteUIColor.ink
+        hand.lineWidth = 2
+        hand.position = CGPoint(x: 21, y: -6)
+        hand.zPosition = 2
+        hand.name = "clue_belly_pat_hand"
+        hand.run(.repeatForever(.sequence([
+            .move(to: CGPoint(x: 8, y: -17), duration: 0.35),
+            .wait(forDuration: 0.25),
+            .move(to: CGPoint(x: 21, y: -6), duration: 0.35),
+            .wait(forDuration: 0.5)
+        ])), withKey: "bellyPat")
+        ahMa.addChild(hand)
     }
 
     private static func prop(_ name: String, color: SKColor, size: CGSize, at point: CGPoint, z: CGFloat, in scene: SKScene) {

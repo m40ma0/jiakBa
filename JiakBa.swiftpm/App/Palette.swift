@@ -26,5 +26,6 @@ enum Palette {
 extension View {
     func paperCard(_ color: Color = .white) -> some View {
         background(Palette.card(color))
+            .foregroundStyle(Palette.ink)
     }
 }

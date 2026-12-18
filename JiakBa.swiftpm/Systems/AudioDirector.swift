@@ -33,11 +33,6 @@ final class AudioDirector {
             self.play(data: data, volume: 0.38 * Float(self.settings.masterVolume))
         }
     }
-    func playFootstep(surface: String) {
-        let frequency: Double = surface == "tile" ? 820 : surface == "wet" ? 420 : 610
-        playTone(frequency: frequency, duration: 0.055, volume: surface == "wet" ? 0.075 : 0.04)
-    }
-
     func startAmbience(zone: ZoneID, weather: WeatherState, hour: Double, settings: AppSettings) {
         ambienceGeneration = UUID()
         let generation = ambienceGeneration

@@ -4,25 +4,40 @@ struct JournalView: View {
     @ObservedObject var state: GameState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Siti's Decipher Journal").font(.largeTitle.bold())
-            Picker("Page", selection: $state.journalPageID) {
-                ForEach(Pages.all) { page in Text(page.title.text(state.language)).tag(page.id) }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Siti's Decipher Journal")
+                    .font(.largeTitle.bold())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Spacer(minLength: 12)
+                Picker("Page", selection: $state.journalPageID) {
+                    ForEach(Pages.all) { page in Text(page.title.text(state.language)).tag(page.id) }
+                }
+                .pickerStyle(.menu)
             }
-            .pickerStyle(.menu)
             if let page = Pages.all.first(where: { $0.id == state.journalPageID }) {
-                Text(page.title.text(state.language)).font(.title2.bold())
-                Text("Tap a word slot, then tap a meaning card. You can also drag a card onto a slot.")
-                    .font(.subheadline)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
+                Text(page.title.text(state.language)).font(.title3.bold())
+                Text("Select a word slot, then tap a meaning card. You can also drag.")
+                    .font(.caption)
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Word slots").font(.headline)
                         ForEach(page.wordIDs, id: \.self) { id in wordSlot(id) }
-                        Text("Meaning cards").font(.headline).padding(.top, 8)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    Rectangle().fill(Palette.ink.opacity(0.35)).frame(width: 1)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Meaning cards").font(.headline)
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                             ForEach(availableCards(page: page), id: \.self) { concept in card(concept) }
                         }
+                        Spacer(minLength: 0)
                     }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
+                .frame(maxHeight: .infinity, alignment: .top)
                 HStack {
                     if (state.save.pageAttempts[page.id] ?? 0) >= 4 {
                         Button("Show me") { state.revealCurrentPage() }.buttonStyle(.bordered)
@@ -34,7 +49,8 @@ struct JournalView: View {
                 }
             }
         }
-        .padding(20)
+        .padding(16)
+        .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
     }
 
@@ -56,6 +72,7 @@ struct JournalView: View {
                 if state.journalHintWordID == id { Label("Hint", systemImage: "lightbulb") }
             }
             .padding(12)
+            .foregroundStyle(Palette.ink)
             .background(selected ? Palette.butter : (state.journalHintWordID == id ? Palette.mint : Color.white), in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.ink, lineWidth: 1.5))
         }
@@ -77,6 +94,7 @@ struct JournalView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 84)
             .padding(8)
+            .foregroundStyle(Palette.ink)
             .background(Color.white, in: RoundedRectangle(cornerRadius: 13))
             .overlay(RoundedRectangle(cornerRadius: 13).stroke(Palette.ink, lineWidth: 1.5))
         }

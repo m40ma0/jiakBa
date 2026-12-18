@@ -36,6 +36,7 @@ struct RealLifeView: View {
             .background(Palette.paper.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
         }
+        .foregroundStyle(Palette.ink)
     }
 
     private func hubCard(_ title: String, detail: String, icon: String) -> some View {

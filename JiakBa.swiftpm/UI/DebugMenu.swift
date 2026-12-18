@@ -20,6 +20,7 @@ struct DebugMenu: View {
         }
         .font(.caption)
         .padding(10)
+        .foregroundStyle(Palette.ink)
         .background(Palette.butter, in: RoundedRectangle(cornerRadius: 12))
     }
 }
@@ -78,8 +79,11 @@ struct ExplorePanel: View {
                 .buttonStyle(.borderedProminent)
         }
         .padding(14)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .foregroundStyle(Palette.ink)
+        .background(Palette.paper, in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.ink, lineWidth: 2))
+        .contentShape(RoundedRectangle(cornerRadius: 18))
+        .onTapGesture { }
         .accessibilityElement(children: .contain)
     }
 }

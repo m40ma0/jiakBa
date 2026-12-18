@@ -46,6 +46,7 @@ struct DialogueView: View {
             }
         }
         .padding(12)
+        .foregroundStyle(Palette.ink)
         .background(Palette.paper.opacity(0.88), in: RoundedRectangle(cornerRadius: 14))
         .accessibilityElement(children: .contain)
     }
@@ -53,6 +54,7 @@ struct DialogueView: View {
     private func replay(rate: Float = 1) {
         let text = utterance.translation.text(state.language)
         let lineID = utterance.audioID ?? utterance.id
+        if utterance.id == "u_p04" { state.soundCue = "Ah Ma calling from the bedroom" }
         switch VoiceBank.resolve(lineID, caption: text) {
         case let .babble(_, caption):
             playbackCaption = caption
@@ -111,18 +113,20 @@ private struct FlowTokens: View {
                         VStack(spacing: 2) {
                             if known { Text(word.gloss.text(state.language)).font(.headline.bold()) }
                             Text(word.roman)
-                                .font(known ? .caption : .headline)
-                                .blur(radius: known ? 0 : 2.5)
+                                .font(known ? .caption : .body)
+                                .blur(radius: known ? 0 : 1.5)
                             if state.save.settings.showPOJ, known, let poj = word.poj {
                                 Text("POJ · \(poj)").font(.caption2)
                             }
                             if state.save.settings.showHanzi, let hanzi = word.hanzi { Text(hanzi).font(.caption2) }
                         }
                         .padding(6)
+                        .foregroundStyle(Palette.ink)
                         .background(known ? Palette.mint : Palette.butter, in: RoundedRectangle(cornerRadius: 8))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(known ? "\(word.gloss.text(state.language)), \(word.roman)" : "Unknown word, spelled \(word.roman.map(String.init).joined(separator: "-")); double-tap to hear")
+                    .accessibilityHint("Plays the recorded Hokkien word")
                 }
             case let .particle(text), let .text(text):
                 Text(text).font(.headline).accessibilityLabel(text)

@@ -95,6 +95,7 @@ struct DailyView: View {
             }
         }
         .padding(18)
+        .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
     }
 }

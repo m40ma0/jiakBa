@@ -18,6 +18,9 @@ struct GameScreen: View {
             SpriteView(scene: holder.scene, options: [.ignoresSiblingOrder])
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
+                .onTapGesture(coordinateSpace: .local) { location in
+                    holder.scene.handleWorldTap(at: holder.scene.convertPoint(fromView: location))
+                }
                 .onChange(of: state.worldHour) { _, hour in holder.scene.updateTime(hour: hour) }
                 .onChange(of: state.weather) { _, weather in holder.scene.updateWeather(weather) }
                 .onChange(of: state.save.memories) { _, memories in holder.scene.updateMemories(memories) }
@@ -25,13 +28,13 @@ struct GameScreen: View {
                 .onChange(of: state.save.breakfast.streak) { _, streak in holder.scene.updateBreakfastStreak(streak) }
             GeometryReader { proxy in
                 let exploreIsVisible = state.showExplorePanel || state.debugExploreOverride
-                VStack(spacing: 10) {
+                VStack(spacing: 8) {
                     GameHUD(state: state, holder: holder)
                     Spacer(minLength: 0)
                     HStack(alignment: .bottom, spacing: 12) {
                         if exploreIsVisible {
                             ExplorePanel(state: state, holder: holder)
-                                .frame(width: min(310, proxy.size.width * 0.28), height: min(390, proxy.size.height * 0.72))
+                                .frame(width: min(310, proxy.size.width * 0.28), height: min(390, proxy.size.height * 0.70))
                         }
                         ScrollView(.vertical) {
                             Group {
@@ -42,7 +45,7 @@ struct GameScreen: View {
                             .frame(maxWidth: .infinity, alignment: .center)
                         }
                         .frame(maxWidth: exploreIsVisible ? .infinity : 920)
-                        .frame(maxHeight: min(470, proxy.size.height * 0.82))
+                        .frame(height: min(230, proxy.size.height * 0.30))
                     }
                 }
                 .padding(.horizontal, 18)
@@ -55,13 +58,17 @@ struct GameScreen: View {
                     .padding(.top, 76)
                     .padding(.leading, 18)
                     .accessibilityAddTraits(.updatesFrequently)
-                    .onAppear {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    .transition(.opacity)
+                    .task(id: cue) {
+                        try? await Task.sleep(for: .seconds(2))
+                        guard !Task.isCancelled else { return }
+                        withAnimation(.easeOut(duration: 0.45)) {
                             if state.soundCue == cue { state.soundCue = nil }
                         }
                     }
             }
         }
+        .animation(.easeInOut(duration: 0.2), value: state.soundCue)
         .background(Palette.night)
         .onAppear {
             state.showExplorePanel = Platform.shouldShowExplorePanel
@@ -151,9 +158,14 @@ private struct GameHUD: View {
             }
             .font(.subheadline.weight(.semibold))
             .padding(10)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 15))
+            .foregroundStyle(Palette.ink)
+            .tint(Palette.ink)
+            .background(Palette.paper, in: RoundedRectangle(cornerRadius: 15))
+            .overlay(RoundedRectangle(cornerRadius: 15).stroke(Palette.ink, lineWidth: 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: 15))
         }
         .scrollIndicators(.hidden)
+        .onTapGesture { }
     }
 }
 
@@ -165,7 +177,7 @@ private struct PrologueStoryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(beat.time).font(.caption.weight(.bold)).foregroundStyle(Palette.teal)
+                if !beat.time.isEmpty { Text(beat.time).font(.caption.weight(.bold)).foregroundStyle(Palette.teal) }
                 Spacer()
                 Text("PROLOGUE").font(.caption2.weight(.black)).tracking(1.3)
             }
@@ -177,7 +189,7 @@ private struct PrologueStoryView: View {
             beatControls
             HStack {
                 Button("Skip this beat") { state.advancePrologue() }
-                    .font(.caption)
+                    .font(.body.weight(.semibold))
                     .accessibilityHint("Moves to the next story beat")
                 Spacer()
                 Button(beatIndex == Prologue.beats.count - 1 ? "Continue: Chapter 1" : "Continue") {
@@ -190,10 +202,13 @@ private struct PrologueStoryView: View {
             }
         }
         .padding(16)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
+        .foregroundStyle(Palette.ink)
+        .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(Palette.ink, lineWidth: 2))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
         .frame(maxWidth: 920)
+        .contentShape(RoundedRectangle(cornerRadius: 22))
+        .onTapGesture { }
         .accessibilityElement(children: .contain)
     }
 
@@ -205,12 +220,7 @@ private struct PrologueStoryView: View {
                 .padding(10)
                 .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
         case 4:
-            if !state.save.sealedPages.contains("pg_greeting") {
-                HStack {
-                    clueButton("cl_bowl")
-                    clueButton("cl_belly")
-                }
-            } else {
+            if state.save.sealedPages.contains("pg_greeting") {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Talk Board · choose a reply").font(.headline)
                     ResponseButton(state: state, responseID: "r01")
@@ -220,6 +230,7 @@ private struct PrologueStoryView: View {
                             Label("Shared word! makan means eat", systemImage: "sparkles")
                                 .font(.subheadline.bold())
                                 .padding(8)
+                                .foregroundStyle(Palette.ink)
                                 .background(Palette.mint, in: RoundedRectangle(cornerRadius: 10))
                         } else {
                             Button("I understand makan") { state.markSharedWordLearned("w_makan") }
@@ -278,17 +289,6 @@ private struct PrologueStoryView: View {
         return true
     }
 
-    private func clueButton(_ id: String) -> some View {
-        let clue = Clues.all.first(where: { $0.id == id })!
-        return Button {
-            state.collectClue(clue)
-        } label: {
-            Label(clue.label.text(state.language), systemImage: clue.concept == .eat ? "takeoutbag.and.cup.and.straw" : "figure.stand")
-                .frame(maxWidth: .infinity, minHeight: 48)
-        }
-        .buttonStyle(.bordered)
-        .accessibilityHint("Adds a meaning card to the Journal")
-    }
 }
 
 private struct ResponseButton: View {
@@ -336,9 +336,12 @@ private struct ChapterOneView: View {
             }
         }
         .padding(16)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
+        .foregroundStyle(Palette.ink)
+        .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(Palette.ink, lineWidth: 2))
         .frame(maxWidth: 920)
+        .contentShape(RoundedRectangle(cornerRadius: 22))
+        .onTapGesture { }
     }
 
     @ViewBuilder private func chapterAction(index: Int) -> some View {
@@ -362,7 +365,6 @@ private struct ChapterOneView: View {
                 if let rajan = Utterances.byID["u_c05"] { DialogueView(state: state, utterance: rajan) }
                 Button("Mark shared words") {
                     state.markSharedWordLearned("w_makan")
-                    state.soundCue = "Shared word recognized · makan"
                 }.buttonStyle(.bordered)
                 Button("Continue") { state.advanceChapter() }.buttonStyle(.borderedProminent)
             }
@@ -404,6 +406,7 @@ private struct ChapterOneView: View {
             Label(label, systemImage: selected.contains(concept) ? "checkmark.circle.fill" : "circle")
                 .font(.caption.weight(.semibold))
                 .padding(9)
+                .foregroundStyle(Palette.ink)
                 .background(selected.contains(concept) ? Palette.mint : Color.white, in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)

@@ -6,7 +6,7 @@ struct JiakBaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(state: state)
+            RootView(state: state).preferredColorScheme(.light)
         }
     }
 }

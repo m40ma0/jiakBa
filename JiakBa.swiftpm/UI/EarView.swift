@@ -32,6 +32,7 @@ struct EarView: View {
             Text(UIStrings.privateDevice.text(state.language)).font(.caption.weight(.semibold))
         }
         .padding(20)
+        .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
         .onAppear { ear.checkAvailability() }
         .onDisappear { if ear.isListening { ear.stopLiveListening() } }

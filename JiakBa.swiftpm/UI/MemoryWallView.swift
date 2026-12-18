@@ -69,6 +69,7 @@ struct MemoryWallView: View {
             }
         }
         .padding(16)
+        .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
         .onDisappear { discardUnsavedDraft() }
         .alert("Before recording a memory", isPresented: $explainPermission) {

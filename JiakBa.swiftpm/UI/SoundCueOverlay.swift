@@ -11,7 +11,8 @@ struct SoundCueOverlay: View {
             .foregroundStyle(Palette.ink)
             .background(Palette.butter, in: Capsule())
             .overlay(Capsule().stroke(Palette.ink, lineWidth: 1.5))
+            .contentShape(Capsule())
+            .onTapGesture { }
             .accessibilityLabel("Sound cue: \(text)")
-            .allowsHitTesting(false)
     }
 }

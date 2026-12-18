@@ -67,6 +67,7 @@ struct TalkBoardView: View {
             }
         }
         .padding(18)
+        .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
         .searchable(text: $searchQuery, prompt: "Search Talk Board phrases")
     }

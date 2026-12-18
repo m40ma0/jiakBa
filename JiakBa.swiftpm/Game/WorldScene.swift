@@ -2,9 +2,6 @@ import Combine
 import Foundation
 import GameController
 import SpriteKit
-#if os(iOS)
-import UIKit
-#endif
 
 @MainActor
 final class WorldScene: SKScene {
@@ -13,6 +10,7 @@ final class WorldScene: SKScene {
     var systemReduceMotion = false
     private var cameraRig = CameraRig()
     private let mainCamera = SKCameraNode()
+    private var cameraZoom: CGFloat = 1
     private var rain: SKEmitterNode?
     private var previousTime: TimeInterval = 0
     private(set) var currentZone: ZoneID = .busStop
@@ -55,8 +53,8 @@ final class WorldScene: SKScene {
 
     private func updateCameraLayout() {
         guard size.height > 0 else { return }
-        mainCamera.setScale(size.height / Tuning.worldHeight)
-        let halfVisibleWidth = size.width / (2 * mainCamera.xScale)
+        mainCamera.setScale(size.height / Tuning.worldHeight / cameraZoom)
+        let halfVisibleWidth = size.width * mainCamera.xScale / 2
         cameraRig.minimumX = halfVisibleWidth
         cameraRig.maximumX = max(halfVisibleWidth, Tuning.worldWidth - halfVisibleWidth)
     }
@@ -70,23 +68,9 @@ final class WorldScene: SKScene {
         pollController()
     }
 
-#if os(iOS)
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { }
-
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { }
-
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first else { return }
-        let point = touch.location(in: self)
-        let nearest = WorldMap.segments.values.min { a, b in
-            hypot(a.x - point.x, a.y - point.y) < hypot(b.x - point.x, b.y - point.y)
-        }
-        if let nearest { move(to: nearest.zone) }
-    }
-#endif
-
     func move(to zone: ZoneID) {
         guard let player else { return }
+        setCameraFocus(for: zone)
         if liftRideDestination != nil {
             if liftRideCanSkip { finishActiveLiftRide() }
             return
@@ -100,7 +84,6 @@ final class WorldScene: SKScene {
         if path.count > 1, let first = path.first, let next = path.dropFirst().first,
            WorldMap.portals.contains(where: { $0.isLift && (($0.from == first && $0.to == next) || ($0.to == first && $0.from == next)) }) {
             performLiftRide(to: next) { [weak self] in self?.walk(path: Array(path.dropFirst(2)), index: 0) }
-            gameState?.soundCue = "Lift bell · traveling between floors"
         } else {
             walk(path: Array(path.dropFirst()), index: 0)
         }
@@ -124,8 +107,6 @@ final class WorldScene: SKScene {
             }
             return
         }
-        AudioDirector.shared.playFootstep(surface: segment.surface)
-        gameState?.soundCue = "Footsteps on \(segment.surface)"
         player.walk(to: CGPoint(x: segment.x, y: segment.y + 52)) { [weak self] in
             guard let self else { return }
             self.currentZone = segment.zone
@@ -136,6 +117,7 @@ final class WorldScene: SKScene {
     private func performLiftRide(to zone: ZoneID, completion: @escaping () -> Void) {
         guard let player, let destination = WorldMap.segments[zone] else { completion(); return }
         AudioDirector.shared.playLiftDing()
+        gameState?.soundCue = "Lift bell"
         let seen = gameState?.save.flags.contains("liftRideSeen") == true
         guard !systemReduceMotion, gameState?.save.settings.reduceMotionOverride != true else {
             player.position = CGPoint(x: destination.x, y: destination.y + 52)
@@ -182,6 +164,35 @@ final class WorldScene: SKScene {
     }
 
     func goTo(_ zone: ZoneID) { move(to: zone) }
+
+    func handleWorldTap(at point: CGPoint) {
+        if gameState?.save.prologueCompleted == false,
+           gameState?.save.prologueBeat == 4,
+           currentZone == .kitchen {
+            let bowl = childNode(withName: "bowl")
+            if let bowl, hypot(bowl.position.x - point.x, bowl.position.y - point.y) < 58 {
+                if let clue = Clues.all.first(where: { $0.id == "cl_bowl" }) { gameState?.collectClue(clue) }
+                return
+            }
+            if let ahma = childNode(withName: "npc_ahma_kitchen"),
+               hypot(ahma.position.x - point.x, ahma.position.y - point.y) < 72 {
+                if let clue = Clues.all.first(where: { $0.id == "cl_belly" }) { gameState?.collectClue(clue) }
+                return
+            }
+        }
+        let nearest = WorldMap.segments.values.min { a, b in
+            hypot(a.x - point.x, a.y - point.y) < hypot(b.x - point.x, b.y - point.y)
+        }
+        if let nearest { move(to: nearest.zone) }
+    }
+
+    private func setCameraFocus(for zone: ZoneID) {
+        let isPrologueFlat = gameState?.save.prologueCompleted == false
+            && [.corridor, .kitchen, .livingRoom, .bedroom].contains(zone)
+        cameraZoom = isPrologueFlat ? 1.35 : 1
+        cameraRig.lookAhead = isPrologueFlat ? 320 : 80
+        updateCameraLayout()
+    }
 
     func moveRelative(_ direction: Int) {
         let order: [ZoneID] = [.busStop, .walkway, .voidDeck, .liftL1, .liftL7, .corridor, .kitchen, .livingRoom, .bedroom, .kopitiam]
