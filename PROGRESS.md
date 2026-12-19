@@ -90,6 +90,15 @@ The app source now covers the story, world, learning loop, recording tools, acce
 - `tools/content_check.sh` compiled then exited 1 for the known ten absent Prologue audio files and draft strings that remain unverified. It reported no new content reference errors.
 - No Swift Playground launch, screenshot review or frame-time measurement was available; appearance and performance remain unverified.
 
+## Overhaul Part E — Game feel
+
+- Added tap ripples, destination markers that fade on arrival, spring camera follow with look-ahead, gentle dialogue focus/zoom, and a return zoom after playback. Reduce Motion swaps travel and pulsing for short fades or immediate camera changes.
+- Clue glows pulse on a 1.2-second cycle, nearby clues emit sparkles, and a picked clue card follows a half-second arc into the tray. Added gentle tap, pickup/drop, wrong-match, seal, lantern and page-turn sounds, with guarded haptics.
+- Prologue lines now autoplay and advance 1.2 seconds after their estimated audio duration when the player has not interacted. The response-gated lines wait for the required choices; the next beat still starts by walking and advances on arrival.
+- `tools/typecheck.sh app` passed the Package.swift check and all 66 Catalyst app sources with Swift Playground's SDK/plugin. The plugin emitted sandbox warnings; exit status was 0.
+- `tools/content_check.sh` compiled and reported the known ten missing Prologue audio files and unverified draft translations. No content reference errors or new language strings were added.
+- No Swift Playground run, screen recording, screenshot review, or frame-time measurement was available. Prologue pacing and camera feel need the user's in-app test.
+
 ## Asset locations
 
 - Local family recordings: `recordings/raw/` (excluded from Git)

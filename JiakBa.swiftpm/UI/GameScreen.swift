@@ -22,6 +22,7 @@ struct GameScreen: View {
                 .accessibilityHidden(true)
                 .onTapGesture(coordinateSpace: .local) { location in
                     guard !isOverlayTap(location, viewport: viewport.size) else { return }
+                    state.notePrologueInteraction()
                     holder.scene.handleWorldTap(at: holder.scene.convertPoint(fromView: location))
                 }
                 .onChange(of: state.worldHour) { _, hour in holder.scene.updateTime(hour: hour) }
@@ -43,7 +44,7 @@ struct GameScreen: View {
                             if state.save.prologueCompleted {
                                 ScrollView(.vertical) { ChapterOneView(state: state) }
                             } else {
-                                PrologueStoryView(state: state) {
+                                PrologueStoryView(state: state, holder: holder) {
                                     advancePrologue(holder: holder)
                                 }
                             }
@@ -199,7 +200,12 @@ private struct GameHUD: View {
             hudButton("Next", icon: "arrow.right", compact: compact, accessibility: "Walk to the next place") { holder.scene.moveRelative(1) }
                 .keyboardShortcut(.rightArrow)
             Menu {
-                ForEach(ZoneID.allCases, id: \.self) { zone in Button(zone.displayName) { holder.scene.goTo(zone) } }
+                ForEach(ZoneID.allCases, id: \.self) { zone in
+                    Button(zone.displayName) {
+                        state.notePrologueInteraction()
+                        holder.scene.goTo(zone)
+                    }
+                }
             } label: { hudLabel("Go to", icon: "map", compact: compact) }
             .accessibilityLabel("Go to a place")
             .buttonStyle(JBButtonStyle(variant: .ghost))
@@ -209,7 +215,10 @@ private struct GameHUD: View {
     }
 
     private func hudButton(_ title: String, icon: String, compact: Bool, accessibility: String? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            state.notePrologueInteraction()
+            action()
+        } label: {
             hudLabel(title, icon: icon, compact: compact)
         }
         .accessibilityLabel(accessibility ?? title)
@@ -241,6 +250,7 @@ private struct GameHUD: View {
 
 private struct PrologueStoryView: View {
     @ObservedObject var state: GameState
+    let holder: SceneHolder
     let onAdvance: () -> Void
     private var beatIndex: Int { min(max(state.save.prologueBeat, 1), Prologue.beats.count - 1) }
     private var beat: PrologueBeat { Prologue.beats[beatIndex] }
@@ -256,7 +266,12 @@ private struct PrologueStoryView: View {
             VStack(alignment: .leading, spacing: Space.x2) {
                     Text(beat.caption.text(state.language)).font(JBType.body).fixedSize(horizontal: false, vertical: true)
                     if let id = beat.utteranceID, let utterance = Utterances.byID[id] {
-                        DialogueView(state: state, utterance: utterance)
+                        DialogueView(state: state, utterance: utterance, autoplay: true, onAutoAdvance: {
+                            guard id != "u_p02", id != "u_p05",
+                                  state.save.prologueBeat == beatIndex,
+                                  state.canAdvancePrologue else { return }
+                            onAdvance()
+                        }, scene: holder.scene)
                     }
                     middleContent
             }
@@ -264,10 +279,16 @@ private struct PrologueStoryView: View {
             pinnedReplies
         }, footer: {
             HStack {
-                JBButton(variant: .secondary, action: onAdvance) { Label("Skip this beat", systemImage: "forward.end") }
+                JBButton(variant: .secondary, action: {
+                    state.notePrologueInteraction()
+                    onAdvance()
+                }) { Label("Skip this beat", systemImage: "forward.end") }
                     .accessibilityHint("Moves to the next story beat")
                 Spacer()
-                JBButton(variant: .primary, action: onAdvance) { Text(beatIndex == Prologue.beats.count - 1 ? "Continue: Chapter 1" : "Continue") }
+                JBButton(variant: .primary, action: {
+                    state.notePrologueInteraction()
+                    onAdvance()
+                }) { Text(beatIndex == Prologue.beats.count - 1 ? "Continue: Chapter 1" : "Continue") }
                     .disabled(!state.canAdvancePrologue)
                     .accessibilityHint(state.canAdvancePrologue ? "Advances the story" : "Complete the greeting and talk board first")
             }
@@ -285,21 +306,37 @@ private struct PrologueStoryView: View {
                 .padding(Space.x3)
                 .background(JBColor.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.md))
         case 4:
+            let responseID = state.playedResponseIDs.contains("r01") ? "r01" : "r16"
+            let response = Responses.byID[responseID]
+            let replyDelay = response.map {
+                AudioDirector.shared.duration(for: $0.audioID ?? responseID, caption: $0.meaning.text(state.language)) + 0.12
+            } ?? 0.12
             if state.save.sealedPages.contains("pg_greeting"),
                (state.playedResponseIDs.contains("r01") || state.playedResponseIDs.contains("r16")),
                let afterGreeting = Utterances.byID["u_p03"] {
-                DialogueView(state: state, utterance: afterGreeting)
+                DialogueView(state: state, utterance: afterGreeting, autoplay: true, autoplayDelay: replyDelay, onAutoAdvance: {
+                    guard state.save.prologueBeat == beatIndex, state.canAdvancePrologue else { return }
+                    onAdvance()
+                }, scene: holder.scene)
             }
         case 5:
             Button {
+                state.notePrologueInteraction()
                 state.open(.ear)
             } label: { Label("Listen to Ah Ma's clip", systemImage: "waveform") }
                 .buttonStyle(JBButtonStyle(variant: .secondary))
                 .accessibilityHint("Uses an installed on-device model; no microphone is requested in the Prologue")
             if let message = state.earMessage { Text(message).font(JBType.caption).foregroundStyle(JBColor.accentRust) }
         case 6:
+            let replyDelay = ["r02", "r03"].compactMap { id -> TimeInterval? in
+                guard let response = Responses.byID[id] else { return nil }
+                return AudioDirector.shared.duration(for: response.audioID ?? id, caption: response.meaning.text(state.language))
+            }.max().map { $0 + 0.12 } ?? 0.12
             if state.playedResponseIDs.isSuperset(of: ["r02", "r03"]), let reply = Utterances.byID["u_p05"] {
-                DialogueView(state: state, utterance: reply)
+                DialogueView(state: state, utterance: reply, autoplay: true, autoplayDelay: replyDelay, onAutoAdvance: {
+                    guard state.save.prologueBeat == beatIndex, state.canAdvancePrologue else { return }
+                    onAdvance()
+                }, scene: holder.scene)
                 Text(UIStrings.n01.text(state.language)).font(JBType.subheadline)
             }
         case 7:

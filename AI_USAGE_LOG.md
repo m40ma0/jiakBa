@@ -43,3 +43,11 @@
 - The full `tools/typecheck.sh app` check passed the Package.swift and 66-source Catalyst checks with Swift Playground's SDK/plugin. The plugin printed sandbox warnings; the command exited 0.
 - `tools/content_check.sh` compiled but exited 1 for the known ten missing Prologue recordings and unverified draft language. No content or verification flags were changed.
 - Swift Playground, screenshots and frame-time performance were not run or measured.
+
+## 2026-12-20 — Overhaul Part E
+
+- An AI coding assistant added reduced-motion-safe world tap feedback, arrival markers, spring camera following, dialogue focus, clue proximity sparkles and a half-second clue-card flight. It added gentle interaction tones and used existing guarded haptics for taps, page sealing and warmth changes.
+- Prologue dialogue now starts automatically, waits 1.2 seconds after its estimated audio duration, and advances only when the beat's requirements are met and the player has not interacted. Response audio gets time to finish before the follow-up line.
+- `tools/typecheck.sh app` passed the Package.swift check and full 66-source Catalyst app check with Swift Playground's SDK/plugin. The plugin printed sandbox warnings; exit status was 0.
+- `tools/content_check.sh` compiled and exited 1 for the known ten absent Prologue clips and unverified draft language. No content was changed or marked verified.
+- Swift Playground playback, screen interaction, accessibility behavior and frame time remain untested; the user will test in app.

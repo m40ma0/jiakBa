@@ -3,9 +3,14 @@ import SwiftUI
 struct DialogueView: View {
     @ObservedObject var state: GameState
     let utterance: Utterance
+    var autoplay = false
+    var autoplayDelay: TimeInterval = 0
+    var onAutoAdvance: (() -> Void)? = nil
+    var scene: WorldScene? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var playbackCaption: String?
     @State private var playbackRequiresCaption = false
+    @State private var playbackGeneration = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x2) {
@@ -23,6 +28,7 @@ struct DialogueView: View {
                 } label: { Label("Slow", systemImage: "tortoise") }
                     .accessibilityLabel("Replay slowly")
                 Button {
+                    state.notePrologueInteraction()
                     playbackCaption = utterance.translation.text(state.language)
                     if state.save.settings.readAloud,
                        !SpeechDirector.shared.speak(playbackCaption!, language: state.language) {
@@ -44,11 +50,36 @@ struct DialogueView: View {
                     .accessibilityLabel("Caption: \(playbackCaption)")
             }
         }
+        .buttonStyle(JBButtonStyle(variant: .ghost))
         .padding(Space.x3)
         .foregroundStyle(JBColor.ink)
         .background(JBColor.surface.opacity(0.88), in: RoundedRectangle(cornerRadius: Radius.lg))
         .animation(Motion.gentle(reduceMotion: reduceMotion), value: allTokensKnown)
         .accessibilityElement(children: .contain)
+        .task(id: utterance.id) {
+            guard autoplay else { return }
+            let generation = playbackGeneration
+            let interactionRevision = state.prologueInteractionRevision
+            if autoplayDelay > 0 {
+                try? await Task.sleep(for: .seconds(autoplayDelay))
+                guard !Task.isCancelled,
+                      generation == playbackGeneration,
+                      interactionRevision == state.prologueInteractionRevision else { return }
+            }
+            replay(automatic: true)
+            let lineID = utterance.audioID ?? utterance.id
+            let caption = utterance.translation.text(state.language)
+            let duration = AudioDirector.shared.duration(for: lineID, caption: caption)
+            try? await Task.sleep(for: .seconds(duration))
+            guard !Task.isCancelled, generation == playbackGeneration else { return }
+            scene?.endDialogueFocus()
+            guard let onAutoAdvance else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled,
+                  generation == playbackGeneration,
+                  interactionRevision == state.prologueInteractionRevision else { return }
+            onAutoAdvance()
+        }
     }
 
     private var allTokensKnown: Bool {
@@ -58,7 +89,11 @@ struct DialogueView: View {
         }
     }
 
-    private func replay(rate: Float = 1) {
+    private func replay(rate: Float = 1, automatic: Bool = false) {
+        if !automatic {
+            playbackGeneration += 1
+            state.notePrologueInteraction()
+        }
         let text = utterance.translation.text(state.language)
         let lineID = utterance.audioID ?? utterance.id
         if utterance.id == "u_p04" { state.soundCue = "Ah Ma calling from the bedroom" }
@@ -70,7 +105,16 @@ struct DialogueView: View {
             playbackCaption = text
             playbackRequiresCaption = false
         }
+        scene?.beginDialogueFocus()
         AudioDirector.shared.playFamilyLine(lineID, caption: text, rate: rate)
+        guard !automatic else { return }
+        let generation = playbackGeneration
+        let duration = AudioDirector.shared.duration(for: lineID, caption: text, rate: rate)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(duration))
+            guard !Task.isCancelled, generation == playbackGeneration else { return }
+            scene?.endDialogueFocus()
+        }
     }
 
     private func isKnown(_ id: String) -> Bool {
@@ -125,6 +169,7 @@ private struct FlowTokens: View {
                         badge: mastered ? UIStrings.sharedWord.text(state.language) : nil,
                         revealIndex: index,
                         action: {
+                            state.notePrologueInteraction()
                             if let audioID = word.wordAudioID { AudioDirector.shared.playFamilyLine(audioID, caption: word.gloss.text(state.language)) }
                         },
                         accessibilityLabel: known ? "\(word.gloss.text(state.language)), \(word.roman)\(mastered ? ", shared word" : "")" : "Unknown word, spelled \(word.roman.map(String.init).joined(separator: "-")); double-tap to hear",

@@ -23,6 +23,7 @@ final class GameState: ObservableObject {
     @Published var showExplorePanel = false
     @Published var debugMenuVisible = false
     @Published var debugExploreOverride = false
+    @Published private(set) var prologueInteractionRevision = 0
     @Published var requestedZone: ZoneID?
     @Published var chapterHint: String?
     @Published var momentCaption: LText?
@@ -65,6 +66,11 @@ final class GameState: ObservableObject {
     }
 
     func goTo(_ destination: AppRoute) { route = destination }
+
+    func notePrologueInteraction() {
+        guard !save.prologueCompleted else { return }
+        prologueInteractionRevision += 1
+    }
 
     func open(_ panel: GamePanel) { activePanel = panel }
     func openNeighbourStories(_ id: String) { selectedNeighbourID = id; activePanel = .neighbourStories }
@@ -158,6 +164,7 @@ final class GameState: ObservableObject {
 
     func playResponse(_ id: String, rate: Float = 1) {
         guard let response = Responses.byID[id] else { return }
+        notePrologueInteraction()
         playedResponseIDs.insert(id)
         for token in response.tokens {
             if case let .word(wordID) = token {
@@ -184,14 +191,6 @@ final class GameState: ObservableObject {
         AudioDirector.shared.playFamilyLine(response.audioID ?? id, caption: caption, rate: rate)
         if (id == "r01" || id == "r16"), save.prologueBeat == 4, save.sealedPages.contains("pg_greeting") {
             markSharedWordLearned("w_makan", showToast: false)
-            if let reply = Utterances.byID["u_p03"] {
-                let replyCaption = reply.translation.text(language)
-                let delay = AudioDirector.shared.duration(for: response.audioID ?? id, caption: caption) + 0.12
-                Task { @MainActor in
-                    try? await Task.sleep(for: .seconds(delay))
-                    AudioDirector.shared.playFamilyLine(reply.audioID ?? reply.id, caption: replyCaption)
-                }
-            }
         }
     }
 

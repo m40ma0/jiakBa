@@ -275,10 +275,11 @@ final class WorldScene: SKScene {
         ring.zPosition = 90
         ring.name = "tap_ripple"
         addChild(ring)
-        ring.run(.sequence([
-            .group([.scale(to: 2.8, duration: 0.38), .fadeOut(withDuration: 0.38)]),
-            .removeFromParent()
-        ]))
+        let reduced = systemReduceMotion || gameState?.save.settings.reduceMotionOverride == true
+        let feedback = reduced
+            ? SKAction.fadeOut(withDuration: 0.15)
+            : SKAction.group([.scale(to: 2.8, duration: 0.38), .fadeOut(withDuration: 0.38)])
+        ring.run(.sequence([feedback, .removeFromParent()]))
     }
 
     private func showDestinationMarker(for zone: ZoneID) {
@@ -298,8 +299,11 @@ final class WorldScene: SKScene {
         marker.alpha = 0
         marker.name = "destination_marker"
         addChild(marker)
-        marker.run(.fadeIn(withDuration: 0.14))
-        marker.run(.repeatForever(.sequence([.moveBy(x: 0, y: 5, duration: 0.36), .moveBy(x: 0, y: -5, duration: 0.36)])), withKey: "markerBob")
+        let reduced = systemReduceMotion || gameState?.save.settings.reduceMotionOverride == true
+        marker.run(.fadeIn(withDuration: reduced ? 0.15 : 0.14))
+        if !reduced {
+            marker.run(.repeatForever(.sequence([.moveBy(x: 0, y: 5, duration: 0.36), .moveBy(x: 0, y: -5, duration: 0.36)])), withKey: "markerBob")
+        }
         destinationMarker = marker
         markerDestinationZone = zone
     }
@@ -319,6 +323,11 @@ final class WorldScene: SKScene {
         card.addChild(mark)
         mainCamera.addChild(card)
         let target = CGPoint(x: 0, y: -size.height * 0.32 / mainCamera.yScale)
+        let reduced = systemReduceMotion || gameState?.save.settings.reduceMotionOverride == true
+        if reduced {
+            card.run(.sequence([.wait(forDuration: 0.15), .fadeOut(withDuration: 0.15), .removeFromParent()]))
+            return
+        }
         let path = CGMutablePath()
         path.move(to: card.position)
         path.addQuadCurve(to: target, control: CGPoint(x: card.position.x * 0.5, y: max(card.position.y, target.y) + 100))
@@ -334,6 +343,20 @@ final class WorldScene: SKScene {
             && [.corridor, .kitchen, .livingRoom, .bedroom].contains(zone)
         cameraZoom = isPrologueFlat ? 1.35 : 1
         cameraRig.lookAhead = isPrologueFlat ? 320 : 80
+        updateCameraLayout(animated: true)
+    }
+
+    func beginDialogueFocus() {
+        let isFlat = !((gameState?.save.prologueCompleted) ?? true)
+            && [.corridor, .kitchen, .livingRoom, .bedroom].contains(currentZone)
+        cameraZoom = isFlat ? 1.35 : 1.12
+        cameraRig.lookAhead = isFlat ? 320 : 120
+        updateCameraLayout(animated: true)
+    }
+
+    func endDialogueFocus() {
+        cameraZoom = 1
+        cameraRig.lookAhead = 80
         updateCameraLayout(animated: true)
     }
 
