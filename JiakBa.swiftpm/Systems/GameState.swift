@@ -152,7 +152,6 @@ final class GameState: ObservableObject {
         sealStampCount += 1
         save.warmth += 1
         AudioDirector.shared.playSeal()
-        Haptics.light()
         AudioDirector.shared.playMusic(warmth: save.warmth, settings: save.settings)
     }
 

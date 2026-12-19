@@ -196,4 +196,14 @@ enum Platform {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
+
+    static func mediumHaptic() {
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+
+    static func softHaptic() {
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+    }
 }

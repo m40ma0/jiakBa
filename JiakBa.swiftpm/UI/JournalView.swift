@@ -23,7 +23,7 @@ struct JournalView: View {
                 HStack(alignment: .top, spacing: Space.x3) {
                     VStack(alignment: .leading, spacing: Space.x2) {
                         Text("Word slots").font(JBType.headline)
-                        ForEach(page.wordIDs, id: \.self) { id in wordSlot(id) }
+                        ForEach(page.wordIDs, id: \.self) { id in wordSlot(id).jbStaggered(index: page.wordIDs.firstIndex(of: id) ?? 0) }
                         Spacer(minLength: 0)
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -31,7 +31,9 @@ struct JournalView: View {
                     VStack(alignment: .leading, spacing: Space.x2) {
                         Text("Meaning cards").font(JBType.headline)
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.x2), count: 3), spacing: Space.x2) {
-                            ForEach(availableCards(page: page), id: \.self) { concept in card(concept) }
+                            ForEach(Array(availableCards(page: page).enumerated()), id: \.offset) { index, concept in
+                                card(concept).jbStaggered(index: index)
+                            }
                         }
                         Spacer(minLength: 0)
                     }

@@ -30,3 +30,9 @@
 - An AI coding assistant reviewed the official SwiftPieces registry and sources for Toast, Elastic Button, Flip Card, Read-Along Text, Text Reveal, Odometer, Status Morph, Page Dots, Step Trail, Choice Group and Drag to Dismiss. The public library states its free pieces are licensed MIT + Commons Clause and copied as individual Swift files, without a package dependency.
 - The candidate sources inspected use UIKit APIs for adaptive colors or gesture handling. The app's existing compatibility rule confines UIKit to `Platform.swift`, and the overhaul spec allows only preview removal in copied pieces. No source was added, so there is no third-party piece attribution to add to About. The app keeps its own JB component implementations.
 - No SwiftPieces CLI, package dependency or runtime network call was added. No component source was shipped.
+
+## 2026-12-19 — Overhaul Part C
+
+- An AI coding assistant added named motion presets, Reduce Motion fallbacks, 16-point overlay entrances, staggered screen cards, word reveal and translation transitions, a seal burst/wobble and a Warmth lantern pulse with guarded haptics.
+- The assistant ran `tools/typecheck.sh`; Package.swift and all 65 Catalyst app sources passed using the Swift Playground SDK/plugin. Plugin sandbox warnings appeared, but the command exited 0.
+- `tools/content_check.sh` compiled and reported the previously known missing Prologue recordings and unverified draft translations. No runtime motion test or frame-time measurement was available.

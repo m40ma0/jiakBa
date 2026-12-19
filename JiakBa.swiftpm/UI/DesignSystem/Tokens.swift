@@ -60,6 +60,7 @@ enum JBColor {
     static let nightSky = Color(hex: 0x1E2240)
     static let stormSky = Color(hex: 0x6F7A86)
     static let fluorescent = Color(hex: 0xE8F4FF)
+    static let warmGlow = Color(hex: 0xF2A65A)
 
 }
 

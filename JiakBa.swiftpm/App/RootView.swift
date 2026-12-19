@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @ObservedObject var state: GameState
     @Environment(\.dynamicTypeSize) private var systemDynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var sealStampVisible = false
 
     var body: some View {
@@ -37,7 +38,7 @@ struct RootView: View {
         .overlay(alignment: .top) {
             if let toast = state.toast {
                 JBToast(message: toast) {
-                    withAnimation(.easeOut(duration: 0.2)) {
+                    withAnimation(Motion.snappy(reduceMotion: reduceMotion)) {
                         if state.toast == toast { state.toast = nil }
                     }
                 }
@@ -58,13 +59,14 @@ struct RootView: View {
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(240))
                 guard state.sealStampCount == count else { return }
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.55)) { sealStampVisible = true }
+                withAnimation(Motion.bouncy(reduceMotion: reduceMotion)) { sealStampVisible = true }
                 try? await Task.sleep(for: .seconds(1.05))
                 guard state.sealStampCount == count else { return }
-                withAnimation(.easeOut(duration: 0.25)) { sealStampVisible = false }
+                withAnimation(Motion.snappy(reduceMotion: reduceMotion)) { sealStampVisible = false }
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: state.toast)
+        .animation(Motion.gentle(reduceMotion: reduceMotion), value: state.activePanel)
+        .animation(Motion.gentle(reduceMotion: reduceMotion), value: state.toast)
     }
 
     private var adjustedDynamicTypeSize: DynamicTypeSize {
@@ -72,6 +74,10 @@ struct RootView: View {
         let current = sizes.firstIndex(of: systemDynamicTypeSize) ?? 3
         let shift = Int(((state.save.settings.textScale - 1) * 5).rounded())
         return sizes[min(max(current + shift, 0), sizes.count - 1)]
+    }
+
+    private var reduceMotion: Bool {
+        systemReduceMotion || state.save.settings.reduceMotionOverride
     }
 }
 

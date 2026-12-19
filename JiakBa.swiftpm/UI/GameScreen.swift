@@ -62,17 +62,17 @@ struct GameScreen: View {
                     .padding(.top, JBLayout.soundCueTopOffset)
                     .padding(.leading, Space.x4)
                     .accessibilityAddTraits(.updatesFrequently)
-                    .transition(.opacity)
+                    .transition(Motion.overlayTransition(reduceMotion: reduceMotionForUI, edge: .top))
                     .task(id: cue) {
                         try? await Task.sleep(for: .seconds(2))
                         guard !Task.isCancelled else { return }
-                        withAnimation(.easeOut(duration: 0.45)) {
+                        withAnimation(Motion.snappy(reduceMotion: reduceMotionForUI)) {
                             if state.soundCue == cue { state.soundCue = nil }
                         }
                     }
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: state.soundCue)
+        .animation(Motion.gentle(reduceMotion: reduceMotionForUI), value: state.soundCue)
         .background(JBColor.nightSky)
         .onAppear {
             state.showExplorePanel = Platform.shouldShowExplorePanel
@@ -131,6 +131,10 @@ struct GameScreen: View {
         return exploreVisible && point.x < min(340, viewport.width * 0.32) && point.y > viewport.height * 0.25
     }
 
+    private var reduceMotionForUI: Bool {
+        systemReduceMotion || state.save.settings.reduceMotionOverride
+    }
+
     private func syncStoryWorld(holder: SceneHolder) {
         if state.save.prologueCompleted {
             let index = min(max(state.save.chapterOneBeat, 0), ChapterOne.beats.count - 1)
@@ -165,20 +169,27 @@ struct GameScreen: View {
 private struct GameHUD: View {
     @ObservedObject var state: GameState
     let holder: SceneHolder
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @State private var warmthPulse = false
 
     var body: some View {
         JBHUD(expanded: { controls(compact: false) }, compact: { controls(compact: true) })
+            .onChange(of: state.save.warmth) { oldValue, newValue in warmthDidChange(from: oldValue, to: newValue) }
     }
 
     @ViewBuilder private func controls(compact: Bool) -> some View {
         HStack(spacing: Space.x2) {
             hudButton("Title", icon: "house.fill", compact: compact, accessibility: "Return to title") { state.route = .title }
             Group {
-                if compact { Label("Warmth \(state.save.warmth)", systemImage: "lantern.fill").labelStyle(.iconOnly) }
+                if compact { Image(systemName: "lantern.fill").accessibilityLabel("Warmth") }
                 else { Label("Warmth \(state.save.warmth)", systemImage: "lantern.fill") }
             }
+                .scaleEffect(warmthPulse ? 1.14 : 1)
+                .shadow(color: warmthPulse ? JBColor.warmGlow : .clear, radius: warmthPulse ? Space.x4 : 0)
                 .accessibilityLabel("Ah Ma's warmth \(state.save.warmth)")
-                .contentTransition(.numericText())
+                .contentTransition(reduceMotion ? .opacity : .numericText())
+                .animation(Motion.gentle(reduceMotion: reduceMotion), value: state.save.warmth)
+                .symbolEffect(.pulse, value: state.save.warmth)
             hudButton("Phone", icon: "iphone", compact: compact) { state.open(.phone) }
             hudButton("Journal", icon: "book.closed", compact: compact) { state.open(.journal) }
             hudButton("Talk Board", icon: "rectangle.3.group", compact: compact) { state.open(.talkBoard) }
@@ -207,6 +218,21 @@ private struct GameHUD: View {
     @ViewBuilder private func hudLabel(_ title: String, icon: String, compact: Bool) -> some View {
         if compact { Label(title, systemImage: icon).labelStyle(.iconOnly) }
         else { Label(title, systemImage: icon) }
+    }
+
+    private var reduceMotion: Bool {
+        systemReduceMotion || state.save.settings.reduceMotionOverride
+    }
+
+    private func warmthDidChange(from oldValue: Int, to newValue: Int) {
+        guard newValue > oldValue else { return }
+        Haptics.soft()
+        withAnimation(Motion.bouncy(reduceMotion: reduceMotion)) { warmthPulse = true }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(550))
+            guard !Task.isCancelled else { return }
+            withAnimation(Motion.snappy(reduceMotion: reduceMotion)) { warmthPulse = false }
+        }
     }
 }
 

@@ -92,7 +92,7 @@ struct TalkBoardView: View {
             .scrollIndicators(.hidden)
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: realLife ? 150 : 130), spacing: Space.x3)], spacing: Space.x3) {
-                    ForEach(filteredResponses) { response in
+                    ForEach(Array(filteredResponses.enumerated()), id: \.element.id) { index, response in
                         let isFavorite = state.save.favoriteResponseIDs.contains(response.id)
                         ZStack(alignment: .topTrailing) {
                             Button {
@@ -132,6 +132,7 @@ struct TalkBoardView: View {
                             }
                         }
                         .accessibilityElement(children: .contain)
+                        .jbStaggered(index: index)
                     }
                 }
             }
@@ -152,7 +153,7 @@ struct TalkBoardView: View {
                 }
                 .scrollIndicators(.hidden)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: Space.x3)], spacing: Space.x3) {
-                    ForEach(filteredAhMaWords, id: \.id) { word in
+                    ForEach(Array(filteredAhMaWords.enumerated()), id: \.element.id) { index, word in
                         let concept = word.concept
                         let isFavorite = state.save.favoriteConcepts.contains(concept)
                         ZStack(alignment: .topTrailing) {
@@ -186,6 +187,7 @@ struct TalkBoardView: View {
                             }
                             .accessibilityLabel(isFavorite ? "Remove \(word.gloss.text(state.language)) from favourites" : "Add \(word.gloss.text(state.language)) to favourites")
                         }
+                        .jbStaggered(index: index)
                     }
                 }
             }

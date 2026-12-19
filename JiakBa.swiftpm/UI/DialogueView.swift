@@ -3,6 +3,7 @@ import SwiftUI
 struct DialogueView: View {
     @ObservedObject var state: GameState
     let utterance: Utterance
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var playbackCaption: String?
     @State private var playbackRequiresCaption = false
 
@@ -30,13 +31,11 @@ struct DialogueView: View {
                 } label: { Label("Read translation", systemImage: "text.quote") }
             }
             FlowTokens(state: state, tokens: utterance.tokens)
-            if utterance.tokens.allSatisfy({ token in
-                if case let .word(id) = token { return isKnown(id) }
-                return true
-            }) {
+            if allTokensKnown {
                 Text(utterance.translation.text(state.language))
                     .font(JBType.subheadlineEmphasis)
                     .accessibilityLabel("Translation: \(utterance.translation.text(state.language))")
+                    .transition(Motion.overlayTransition(reduceMotion: reduceMotion, edge: .bottom))
             }
             if let playbackCaption, state.save.settings.alwaysCaptions || playbackRequiresCaption {
                 Text(playbackCaption)
@@ -48,7 +47,15 @@ struct DialogueView: View {
         .padding(Space.x3)
         .foregroundStyle(JBColor.ink)
         .background(JBColor.surface.opacity(0.88), in: RoundedRectangle(cornerRadius: Radius.lg))
+        .animation(Motion.gentle(reduceMotion: reduceMotion), value: allTokensKnown)
         .accessibilityElement(children: .contain)
+    }
+
+    private var allTokensKnown: Bool {
+        utterance.tokens.allSatisfy { token in
+            if case let .word(id) = token { return isKnown(id) }
+            return true
+        }
     }
 
     private func replay(rate: Float = 1) {

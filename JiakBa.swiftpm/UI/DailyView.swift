@@ -40,7 +40,7 @@ struct DailyView: View {
                 Spacer()
                 Text("Total \(state.save.breakfast.total)")
             }
-            ForEach(due, id: \.self) { id in
+            ForEach(Array(due.enumerated()), id: \.element) { index, id in
                 if let word = Words.byID[id] {
                     VStack(alignment: .leading, spacing: Space.x2) {
                         Button { state.hearDailyWord(id) } label: {
@@ -60,6 +60,7 @@ struct DailyView: View {
                             Button("Practice again") { state.markReviewAgain(id) }.buttonStyle(JBButtonStyle(variant: .secondary))
                         }
                     }
+                    .jbStaggered(index: index)
                 }
             }
             Button("Breakfast done") { state.completeBreakfast() }.buttonStyle(JBButtonStyle(variant: .primary))
@@ -73,6 +74,7 @@ struct DailyView: View {
                         .padding(Space.x3)
                 }
                 .buttonStyle(JBButtonStyle(variant: .secondary))
+                .jbStaggered(index: index)
             }
             Text("Corridor garden · \(state.save.garden.count) pots")
                 .font(JBType.headline)

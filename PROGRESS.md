@@ -72,6 +72,15 @@ The app source now covers the story, world, learning loop, recording tools, acce
 - The inspected sources use UIKit APIs for adaptive colors or touch handling (including `UIColor`, `UIViewRepresentable` and UIKit gesture recognizers). The project rule keeps UIKit in `Platform.swift`, and Part B2 permits only removing preview blocks from copied pieces. No piece met both constraints, so no third-party code was added, no license attribution is required in About, and the existing JB wrappers remain the app components.
 - No SwiftPieces package was installed. The full Catalyst type-check is rerun for this part; Swift Playground runtime behavior remains unverified.
 
+## Overhaul Part C — Motion system
+
+- Added named snappy, gentle, bouncy and fade animations with Reduce Motion versions. Overlays enter from a 16-point offset and fade; panel, toast and sound-cue dismissal use the faster spring preset. Card collections in Journal, Daily Breakfast, Talk Board and Memory Wall stagger by 40 ms.
+- Unknown Dialogue words animate from blur 6 and scale 0.9 to clear full size, staggered 80 ms by token order. The translated line fades and rises after the words are known.
+- The seal uses a bouncy drop, short dust burst, three-frame tilt and guarded medium haptic. Warmth changes pulse and glow the lantern, animate the number, and use a guarded soft haptic.
+- `tools/typecheck.sh` passed the Package.swift check and the full 65-file Catalyst check. The macro plugin printed sandbox warnings; exit status was 0.
+- `tools/content_check.sh` compiled then exited 1 for the known ten missing Prologue audio clips and unverified draft translations. No family recordings or verification flags were changed.
+- No simulator or Swift Playground run was performed; animation feel and frame time remain unmeasured.
+
 ## Asset locations
 
 - Local family recordings: `recordings/raw/` (excluded from Git)

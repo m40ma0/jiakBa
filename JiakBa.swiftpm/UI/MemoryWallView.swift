@@ -48,7 +48,7 @@ struct MemoryWallView: View {
             }
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: Space.x3)], spacing: Space.x3) {
-                    ForEach(state.save.memories) { memory in
+                    ForEach(Array(state.save.memories.enumerated()), id: \.element.id) { index, memory in
                         VStack(alignment: .leading, spacing: Space.x2) {
                             memoryPhoto(memory)
                             Text(memory.title).font(JBType.headline)
@@ -64,6 +64,7 @@ struct MemoryWallView: View {
                         .padding(Space.x3)
                         .background(JBColor.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.lg))
                         .accessibilityElement(children: .contain)
+                        .jbStaggered(index: index)
                     }
                 }
             }
