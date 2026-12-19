@@ -31,10 +31,10 @@ struct GameScreen: View {
                 .onChange(of: state.save.breakfast.streak) { _, streak in holder.scene.updateBreakfastStreak(streak) }
             GeometryReader { proxy in
                 let exploreIsVisible = state.showExplorePanel || state.debugExploreOverride
-                VStack(spacing: 8) {
+                VStack(spacing: Space.x2) {
                     GameHUD(state: state, holder: holder)
                     Spacer(minLength: 0)
-                    HStack(alignment: .bottom, spacing: 12) {
+                    HStack(alignment: .bottom, spacing: Space.x3) {
                         if exploreIsVisible {
                             ExplorePanel(state: state, holder: holder)
                                 .frame(width: min(310, proxy.size.width * 0.28), height: min(390, proxy.size.height * 0.70))
@@ -52,15 +52,15 @@ struct GameScreen: View {
                         .frame(height: min(230, proxy.size.height * 0.30))
                     }
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 14)
+                .padding(.horizontal, Space.x4)
+                .padding(.top, Space.x2)
+                .padding(.bottom, Space.x4)
             }
             if state.save.settings.soundCues, let cue = state.soundCue {
                 SoundCueOverlay(text: cue)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .padding(.top, 76)
-                    .padding(.leading, 18)
+                    .padding(.top, JBLayout.soundCueTopOffset)
+                    .padding(.leading, Space.x4)
                     .accessibilityAddTraits(.updatesFrequently)
                     .transition(.opacity)
                     .task(id: cue) {
@@ -73,7 +73,7 @@ struct GameScreen: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: state.soundCue)
-        .background(Palette.night)
+        .background(JBColor.nightSky)
         .onAppear {
             state.showExplorePanel = Platform.shouldShowExplorePanel
             ArtFactory.prewarm()
@@ -167,42 +167,46 @@ private struct GameHUD: View {
     let holder: SceneHolder
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-            Button { state.route = .title } label: { Label("Title", systemImage: "house.fill") }
-                .accessibilityLabel("Return to title")
-            Label("Warmth \(state.save.warmth)", systemImage: "lantern.fill")
-                .padding(.horizontal, 10)
-                .accessibilityLabel("Ah Ma's warmth \(state.save.warmth)")
-            Button { state.open(.phone) } label: { Label("Phone", systemImage: "iphone") }
-            Button { state.open(.journal) } label: { Label("Journal", systemImage: "book.closed") }
-            Button { state.open(.talkBoard) } label: { Label("Talk Board", systemImage: "rectangle.3.group") }
-            Button { state.open(.ear) } label: { Label("Ear", systemImage: "waveform") }
-            Button { holder.scene.moveRelative(-1) } label: { Image(systemName: "arrow.left") }
-                .keyboardShortcut(.leftArrow)
-                .accessibilityLabel("Walk to the previous place")
-            Button { holder.scene.moveRelative(1) } label: { Image(systemName: "arrow.right") }
-                .keyboardShortcut(.rightArrow)
-                .accessibilityLabel("Walk to the next place")
-            Menu {
-                ForEach(ZoneID.allCases, id: \.self) { zone in
-                    Button(zone.displayName) { holder.scene.goTo(zone) }
-                }
-            } label: { Label("Go to", systemImage: "map") }
-            .accessibilityLabel("Go to a place")
-            Button { state.showExplorePanel.toggle() } label: { Image(systemName: "accessibility") }
-                .accessibilityLabel(state.showExplorePanel ? "Hide Explore panel" : "Show Explore panel")
+        JBHUD(expanded: { controls(compact: false) }, compact: { controls(compact: true) })
+    }
+
+    @ViewBuilder private func controls(compact: Bool) -> some View {
+        HStack(spacing: Space.x2) {
+            hudButton("Title", icon: "house.fill", compact: compact, accessibility: "Return to title") { state.route = .title }
+            Group {
+                if compact { Label("Warmth \(state.save.warmth)", systemImage: "lantern.fill").labelStyle(.iconOnly) }
+                else { Label("Warmth \(state.save.warmth)", systemImage: "lantern.fill") }
             }
-            .font(.subheadline.weight(.semibold))
-            .padding(10)
-            .foregroundStyle(Palette.ink)
-            .tint(Palette.ink)
-            .background(Palette.paper, in: RoundedRectangle(cornerRadius: 15))
-            .overlay(RoundedRectangle(cornerRadius: 15).stroke(Palette.ink, lineWidth: 1.5))
-            .contentShape(RoundedRectangle(cornerRadius: 15))
+                .accessibilityLabel("Ah Ma's warmth \(state.save.warmth)")
+                .contentTransition(.numericText())
+            hudButton("Phone", icon: "iphone", compact: compact) { state.open(.phone) }
+            hudButton("Journal", icon: "book.closed", compact: compact) { state.open(.journal) }
+            hudButton("Talk Board", icon: "rectangle.3.group", compact: compact) { state.open(.talkBoard) }
+            hudButton("Ear", icon: "waveform", compact: compact) { state.open(.ear) }
+            hudButton("Previous", icon: "arrow.left", compact: compact, accessibility: "Walk to the previous place") { holder.scene.moveRelative(-1) }
+                .keyboardShortcut(.leftArrow)
+            hudButton("Next", icon: "arrow.right", compact: compact, accessibility: "Walk to the next place") { holder.scene.moveRelative(1) }
+                .keyboardShortcut(.rightArrow)
+            Menu {
+                ForEach(ZoneID.allCases, id: \.self) { zone in Button(zone.displayName) { holder.scene.goTo(zone) } }
+            } label: { hudLabel("Go to", icon: "map", compact: compact) }
+            .accessibilityLabel("Go to a place")
+            hudButton("Explore", icon: "accessibility", compact: compact, accessibility: state.showExplorePanel ? "Hide Explore panel" : "Show Explore panel") { state.showExplorePanel.toggle() }
         }
-        .scrollIndicators(.hidden)
-        .onTapGesture { }
+        .font(JBType.captionEmphasis)
+    }
+
+    private func hudButton(_ title: String, icon: String, compact: Bool, accessibility: String? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            hudLabel(title, icon: icon, compact: compact)
+        }
+        .accessibilityLabel(accessibility ?? title)
+        .accessibilityHint(compact ? title : "")
+    }
+
+    @ViewBuilder private func hudLabel(_ title: String, icon: String, compact: Bool) -> some View {
+        if compact { Label(title, systemImage: icon).labelStyle(.iconOnly) }
+        else { Label(title, systemImage: icon) }
     }
 }
 
@@ -213,47 +217,33 @@ private struct PrologueStoryView: View {
     private var beat: PrologueBeat { Prologue.beats[beatIndex] }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        JBStoryCard(header: {
             HStack {
-                Text(beat.title.text(state.language)).font(.headline.bold()).lineLimit(1).minimumScaleFactor(0.75)
-                Spacer(minLength: 8)
-                Text("PROLOGUE").font(.caption2.weight(.black)).tracking(1.2)
+                Text(beat.title.text(state.language)).font(JBType.headline).lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: Space.x2)
+                Text("PROLOGUE").font(JBType.microEmphasis).tracking(Space.x1 / 3)
             }
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(beat.caption.text(state.language)).font(.body).fixedSize(horizontal: false, vertical: true)
+        }, middle: {
+            VStack(alignment: .leading, spacing: Space.x2) {
+                    Text(beat.caption.text(state.language)).font(JBType.body).fixedSize(horizontal: false, vertical: true)
                     if let id = beat.utteranceID, let utterance = Utterances.byID[id] {
                         DialogueView(state: state, utterance: utterance)
                     }
                     middleContent
-                }
             }
-            .scrollIndicators(.hidden)
+        }, pinned: {
             pinnedReplies
+        }, footer: {
             HStack {
-                Button("Skip this beat", systemImage: "forward.end") { onAdvance() }
-                    .font(.body.weight(.semibold))
-                    .labelStyle(.titleAndIcon)
-                    .buttonStyle(.bordered)
-                    .tint(Palette.ink)
-                    .foregroundStyle(Palette.ink)
+                JBButton(variant: .secondary, action: onAdvance) { Label("Skip this beat", systemImage: "forward.end") }
                     .accessibilityHint("Moves to the next story beat")
                 Spacer()
-                Button(beatIndex == Prologue.beats.count - 1 ? "Continue: Chapter 1" : "Continue") {
-                    onAdvance()
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!state.canAdvancePrologue)
-                .accessibilityHint(state.canAdvancePrologue ? "Advances the story" : "Complete the greeting and talk board first")
+                JBButton(variant: .primary, action: onAdvance) { Text(beatIndex == Prologue.beats.count - 1 ? "Continue: Chapter 1" : "Continue") }
+                    .disabled(!state.canAdvancePrologue)
+                    .accessibilityHint(state.canAdvancePrologue ? "Advances the story" : "Complete the greeting and talk board first")
             }
-        }
-        .padding(10)
-        .foregroundStyle(Palette.ink)
-        .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Palette.ink, lineWidth: 2))
-        .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
-        .frame(maxWidth: 920)
-        .contentShape(RoundedRectangle(cornerRadius: 22))
+        })
+        .contentShape(RoundedRectangle(cornerRadius: Radius.xl))
         .onTapGesture { }
         .accessibilityElement(children: .contain)
     }
@@ -262,9 +252,9 @@ private struct PrologueStoryView: View {
         switch beatIndex {
         case 3:
             Text(EnglishLines.byID["j01"]!.text.text(state.language))
-                .font(.subheadline)
-                .padding(10)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
+                .font(JBType.subheadline)
+                .padding(Space.x3)
+                .background(JBColor.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.md))
         case 4:
             if state.save.sealedPages.contains("pg_greeting"),
                (state.playedResponseIDs.contains("r01") || state.playedResponseIDs.contains("r16")),
@@ -275,30 +265,30 @@ private struct PrologueStoryView: View {
             Button {
                 state.open(.ear)
             } label: { Label("Listen to Ah Ma's clip", systemImage: "waveform") }
-                .buttonStyle(.bordered)
+                .buttonStyle(JBButtonStyle(variant: .secondary))
                 .accessibilityHint("Uses an installed on-device model; no microphone is requested in the Prologue")
-            if let message = state.earMessage { Text(message).font(.caption).foregroundStyle(Palette.rust) }
+            if let message = state.earMessage { Text(message).font(JBType.caption).foregroundStyle(JBColor.accentRust) }
         case 6:
             if state.playedResponseIDs.isSuperset(of: ["r02", "r03"]), let reply = Utterances.byID["u_p05"] {
                 DialogueView(state: state, utterance: reply)
-                Text(UIStrings.n01.text(state.language)).font(.subheadline)
+                Text(UIStrings.n01.text(state.language)).font(JBType.subheadline)
             }
         case 7:
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.x2) {
                 Text("Memory unlocked: Ah Ma's stall")
-                    .font(.headline)
-                    .padding(10)
-                    .background(Palette.butter, in: RoundedRectangle(cornerRadius: 10))
-                Text(EnglishLines.byID["n01"]!.text.text(state.language)).font(.subheadline)
+                    .font(JBType.headline)
+                    .padding(Space.x3)
+                    .background(JBColor.surfaceButter, in: RoundedRectangle(cornerRadius: Radius.md))
+                Text(EnglishLines.byID["n01"]!.text.text(state.language)).font(JBType.subheadline)
             }
         case 8:
-            VStack(alignment: .leading, spacing: 6) {
-                Text("In 2026, 21.4% of Singapore citizens were 65 or older.").font(.caption)
-                Text("Chinese dialects were the main home language for 8.7% of residents in 2020, down from 23.8% in 2000.").font(.caption)
+            VStack(alignment: .leading, spacing: Space.x2) {
+                Text("In 2026, 21.4% of Singapore citizens were 65 or older.").font(JBType.caption)
+                Text("Chinese dialects were the main home language for 8.7% of residents in 2020, down from 23.8% in 2000.").font(JBType.caption)
                 Text("Jiak Ba? turns the words families need into a world to learn in and a Talk Board for real life.")
-                    .font(.subheadline.weight(.semibold))
+                    .font(JBType.subheadlineEmphasis)
                 Button("Open Real Life Mode") { state.route = .realLife }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(JBButtonStyle(variant: .secondary))
             }
         default:
             EmptyView()
@@ -308,12 +298,12 @@ private struct PrologueStoryView: View {
     @ViewBuilder private var pinnedReplies: some View {
         switch beatIndex {
         case 4 where state.save.sealedPages.contains("pg_greeting"):
-            HStack(spacing: 8) {
+            HStack(spacing: Space.x2) {
                 ResponseButton(state: state, responseID: "r01")
                 ResponseButton(state: state, responseID: "r16")
             }
         case 6:
-            HStack(spacing: 8) {
+            HStack(spacing: Space.x2) {
                 ResponseButton(state: state, responseID: "r02")
                 ResponseButton(state: state, responseID: "r03")
             }
@@ -333,14 +323,14 @@ private struct ResponseButton: View {
         Button {
             state.playResponse(responseID)
         } label: {
-            VStack(spacing: 3) {
-                Text(response.meaning.text(state.language)).font(.headline)
+            VStack(spacing: Space.x1) {
+                Text(response.meaning.text(state.language)).font(JBType.headline)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
-            .foregroundStyle(.white)
+            .foregroundStyle(JBColor.accentInk)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(Palette.teal)
+        .buttonStyle(JBButtonStyle(variant: .primary))
+        .tint(JBColor.teal)
         .accessibilityLabel(response.meaning.text(state.language))
         .accessibilityHint("Plays a family recording if one is installed; otherwise a labelled placeholder sound")
     }
@@ -353,83 +343,83 @@ private struct ChapterOneView: View {
     var body: some View {
         let index = min(state.save.chapterOneBeat, ChapterOne.beats.count - 1)
         let beat = ChapterOne.beats[index]
-        VStack(alignment: .leading, spacing: 10) {
-            HStack { Text("CHAPTER 1").font(.caption2.weight(.black)); Spacer(); Text("\(index + 1) / \(ChapterOne.beats.count)").font(.caption) }
-            Text(beat.title.text(state.language)).font(.title2.bold())
-            Text(beat.caption.text(state.language)).font(.body).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: Space.x3) {
+            HStack { Text("CHAPTER 1").font(JBType.microEmphasis); Spacer(); Text("\(index + 1) / \(ChapterOne.beats.count)").font(JBType.caption) }
+            Text(beat.title.text(state.language)).font(JBType.title)
+            Text(beat.caption.text(state.language)).font(JBType.body).fixedSize(horizontal: false, vertical: true)
             if let id = beat.utteranceID, let utterance = Utterances.byID[id] { DialogueView(state: state, utterance: utterance) }
             chapterAction(index: index)
             if state.save.flags.contains("chapter1Complete") {
                 Text("Daily Breakfast is ready. The corridor garden grows when you mark a real-life challenge done.")
-                    .font(.subheadline.weight(.semibold))
+                    .font(JBType.subheadlineEmphasis)
                 Button("Open Daily Breakfast") {
                     state.requestedZone = .kitchen
                     state.open(.daily)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(JBButtonStyle(variant: .primary))
             }
         }
-        .padding(16)
-        .foregroundStyle(Palette.ink)
-        .background(Palette.paper, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Palette.ink, lineWidth: 2))
+        .padding(Space.x4)
+        .foregroundStyle(JBColor.ink)
+        .background(JBColor.surface, in: RoundedRectangle(cornerRadius: Radius.xl))
+        .overlay(RoundedRectangle(cornerRadius: Radius.xl).stroke(JBColor.ink, lineWidth: 2))
         .frame(maxWidth: 920)
-        .contentShape(RoundedRectangle(cornerRadius: 22))
+        .contentShape(RoundedRectangle(cornerRadius: Radius.xl))
         .onTapGesture { }
     }
 
     @ViewBuilder private func chapterAction(index: Int) -> some View {
         switch index {
         case 0:
-            VStack(alignment: .leading, spacing: 8) {
-                Text(EnglishLines.byID["j02"]!.text.text(state.language)).font(.caption)
-                Text("Build: Kopi-O kosong peng").font(.headline)
+            VStack(alignment: .leading, spacing: Space.x2) {
+                Text(EnglishLines.byID["j02"]!.text.text(state.language)).font(JBType.caption)
+                Text("Build: Kopi-O kosong peng").font(JBType.headline)
                 HStack { orderCard(.coffee, "Kopi"); orderCard(.black, "O / black"); orderCard(.noSugar, "Kosong"); orderCard(.iced, "Peng") }
                 Button("Place the order") {
                     state.save.selectedKopiOrder = selected
                     state.submitKopiOrder()
                     selected.removeAll()
-                }.buttonStyle(.borderedProminent)
-                Text("Kopi-O kosong peng: iced black coffee, no sugar.").font(.caption)
+                }.buttonStyle(JBButtonStyle(variant: .primary))
+                Text("Kopi-O kosong peng: iced black coffee, no sugar.").font(JBType.caption)
             }
         case 1:
-            Button("Leave a tissue packet to chope the table") { state.advanceChapter() }.buttonStyle(.borderedProminent)
+            Button("Leave a tissue packet to chope the table") { state.advanceChapter() }.buttonStyle(JBButtonStyle(variant: .primary))
         case 2:
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.x2) {
                 if let rajan = Utterances.byID["u_c05"] { DialogueView(state: state, utterance: rajan) }
                 Button("Mark shared words") {
                     state.markSharedWordLearned("w_makan")
-                }.buttonStyle(.bordered)
-                Button("Continue") { state.advanceChapter() }.buttonStyle(.borderedProminent)
+                }.buttonStyle(JBButtonStyle(variant: .secondary))
+                Button("Continue") { state.advanceChapter() }.buttonStyle(JBButtonStyle(variant: .primary))
             }
         case 3:
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.x2) {
                 HStack {
                     Button("Validate: tell me about your stall") { state.chooseCare(.validate) }
                     Button("Redirect: let's have kopi") { state.chooseCare(.redirect) }
                     Button("Contradict") { state.chooseCare(.contradict) }
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(JBButtonStyle(variant: .secondary))
                 if state.save.flags.contains("careContradicted"), let line = EnglishLines.byID["k01"] {
-                    Text(line.text.text(state.language)).font(.caption)
+                    Text(line.text.text(state.language)).font(JBType.caption)
                 }
             }
         case 4:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Memory unlocked · Ah Ma's stall, 1968").font(.headline)
+            VStack(alignment: .leading, spacing: Space.x2) {
+                Text("Memory unlocked · Ah Ma's stall, 1968").font(JBType.headline)
                 Text("The faces come back: customers around the kopitiam table, steam rising from the wok.")
                 if state.save.flags.contains("careContradicted"), let line = EnglishLines.byID["k01"] {
-                    Text(line.text.text(state.language)).font(.caption)
+                    Text(line.text.text(state.language)).font(JBType.caption)
                 }
-                Button("Add a family memory") { state.open(.memories) }.buttonStyle(.bordered)
-                Button("Remember the stall") { state.advanceChapter() }.buttonStyle(.borderedProminent)
+                Button("Add a family memory") { state.open(.memories) }.buttonStyle(JBButtonStyle(variant: .secondary))
+                Button("Remember the stall") { state.advanceChapter() }.buttonStyle(JBButtonStyle(variant: .primary))
             }
         default:
             Button(index == ChapterOne.beats.count - 1 ? "Finish Chapter 1" : "Remember the stall") {
                 state.advanceChapter()
             }
-            .buttonStyle(.borderedProminent)
-            if let hint = state.chapterHint { Text(hint).font(.caption) }
+            .buttonStyle(JBButtonStyle(variant: .primary))
+            if let hint = state.chapterHint { Text(hint).font(JBType.caption) }
         }
     }
 
@@ -438,12 +428,12 @@ private struct ChapterOneView: View {
             if selected.contains(concept) { selected.remove(concept) } else { selected.insert(concept) }
         } label: {
             Label(label, systemImage: selected.contains(concept) ? "checkmark.circle.fill" : "circle")
-                .font(.caption.weight(.semibold))
-                .padding(9)
-                .foregroundStyle(Palette.ink)
-                .background(selected.contains(concept) ? Palette.mint : Color.white, in: RoundedRectangle(cornerRadius: 12))
+                .font(JBType.captionEmphasis)
+                .padding(Space.x2)
+                .foregroundStyle(JBColor.ink)
+                .background(selected.contains(concept) ? JBColor.surfaceMint : JBColor.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.md))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(JBButtonStyle(variant: .ghost))
         .accessibilityLabel("\(label), \(selected.contains(concept) ? "selected" : "not selected")")
     }
 }

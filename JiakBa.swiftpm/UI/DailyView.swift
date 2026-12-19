@@ -31,8 +31,8 @@ struct DailyView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Daily Breakfast").font(.largeTitle.bold())
+        VStack(alignment: .leading, spacing: Space.x4) {
+            Text("Daily Breakfast").font(JBType.display)
             Text("A gentle review of words that are due, with one new phrase when available.")
             if let dailyUtterance { DialogueView(state: state, utterance: dailyUtterance) }
             HStack {
@@ -42,61 +42,61 @@ struct DailyView: View {
             }
             ForEach(due, id: \.self) { id in
                 if let word = Words.byID[id] {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: Space.x2) {
                         Button { state.hearDailyWord(id) } label: {
                             HStack {
-                                Text(word.roman).font(.headline)
+                                Text(word.roman).font(JBType.headline)
                                 Spacer()
                                 Text(word.gloss.text(state.language))
                                 Image(systemName: "speaker.wave.2")
                             }
-                            .padding(12)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 12))
+                            .padding(Space.x3)
+                            .background(JBColor.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.md))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(JBButtonStyle(variant: .ghost))
                         .accessibilityLabel("Hear review phrase: \(word.gloss.text(state.language)), Hokkien draft \(word.roman)")
                         HStack {
-                            Button("Got it") { state.markReviewCorrect(id) }.buttonStyle(.borderedProminent)
-                            Button("Practice again") { state.markReviewAgain(id) }.buttonStyle(.bordered)
+                            Button("Got it") { state.markReviewCorrect(id) }.buttonStyle(JBButtonStyle(variant: .primary))
+                            Button("Practice again") { state.markReviewAgain(id) }.buttonStyle(JBButtonStyle(variant: .secondary))
                         }
                     }
                 }
             }
-            Button("Breakfast done") { state.completeBreakfast() }.buttonStyle(.borderedProminent)
-            Text("Real-Life Challenge").font(.title2.bold())
+            Button("Breakfast done") { state.completeBreakfast() }.buttonStyle(JBButtonStyle(variant: .primary))
+            Text("Real-Life Challenge").font(JBType.title)
             ForEach(Array(DailyBreakfast.challenges.enumerated()), id: \.offset) { index, challenge in
                 Button {
                     state.completeChallenge("challenge_\(index)")
                 } label: {
                     Label(challenge.text(state.language), systemImage: state.challengeComplete("challenge_\(index)") ? "checkmark.circle.fill" : "leaf")
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
+                        .padding(Space.x3)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(JBButtonStyle(variant: .secondary))
             }
             Text("Corridor garden · \(state.save.garden.count) pots")
-                .font(.headline)
+                .font(JBType.headline)
             HStack {
                 ForEach(Array(state.save.garden.enumerated()), id: \.element.id) { _, plant in
-                    VStack(spacing: 3) {
+                    VStack(spacing: Space.x1) {
                         Image(systemName: plant.growth > 2 ? "tree.fill" : "leaf.fill")
-                            .font(.title2)
-                            .foregroundStyle(Palette.green)
-                        Text("\(plant.growth + 1)").font(.caption2)
+                            .font(JBType.title)
+                            .foregroundStyle(JBColor.success)
+                        Text("\(plant.growth + 1)").font(JBType.micro)
                     }
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(Palette.butter.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+                    .background(JBColor.surfaceButter.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md))
                 }
             }
             if Tuning.debugEnabled {
                 Button("Debug: advance a day") {
                     state.advanceDebugDay()
-                }.font(.caption)
+                }.font(JBType.caption)
             }
         }
-        .padding(18)
-        .foregroundStyle(Palette.ink)
-        .background(Palette.paper.ignoresSafeArea())
+        .padding(Space.x4)
+        .foregroundStyle(JBColor.ink)
+        .background(JBColor.surface.ignoresSafeArea())
     }
 }
 

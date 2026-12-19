@@ -5,12 +5,12 @@ struct SoundCueOverlay: View {
 
     var body: some View {
         Label(text, systemImage: "speaker.wave.2.fill")
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .foregroundStyle(Palette.ink)
-            .background(Palette.butter, in: Capsule())
-            .overlay(Capsule().stroke(Palette.ink, lineWidth: 1.5))
+            .font(JBType.subheadlineEmphasis)
+            .padding(.horizontal, Space.x4)
+            .padding(.vertical, Space.x3)
+            .foregroundStyle(JBColor.ink)
+            .background(JBColor.surfaceButter, in: Capsule())
+            .overlay(Capsule().stroke(JBColor.ink, lineWidth: 1.5))
             .contentShape(Capsule())
             .onTapGesture { }
             .accessibilityLabel("Sound cue: \(text)")

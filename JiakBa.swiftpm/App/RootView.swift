@@ -13,52 +13,42 @@ struct RootView: View {
             case .realLife: RealLifeView(state: state)
             case .settings: SettingsView(state: state)
             case .about: AboutView(state: state)
+            case .designGallery: DesignGalleryView(state: state)
             }
         }
         .environment(\.dynamicTypeSize, adjustedDynamicTypeSize)
-        .tint(Palette.teal)
-        .onAppear { AudioDirector.shared.applySettings(state.save.settings) }
+        .tint(JBColor.teal)
+        .buttonStyle(JBButtonStyle())
+        .onAppear {
+            JBContrastAudit.assertAccessiblePairs()
+            AudioDirector.shared.applySettings(state.save.settings)
+        }
         .onChange(of: state.save.settings) { _, settings in AudioDirector.shared.applySettings(settings) }
-        .sheet(item: $state.activePanel) { panel in
-            GamePanelHost(state: state, panel: panel)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
+        .overlay(alignment: .bottom) {
+            if let panel = state.activePanel {
+                JBSheet(isPresented: Binding(
+                    get: { state.activePanel != nil },
+                    set: { if !$0 { state.closePanel() } }
+                )) {
+                    GamePanelHost(state: state, panel: panel)
+                }
+            }
         }
         .overlay(alignment: .top) {
             if let toast = state.toast {
-                Text(toast)
-                    .font(.headline)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(Palette.ink, in: Capsule())
-                    .foregroundStyle(.white)
-                    .padding(.top, 12)
+                JBToast(message: toast) {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        if state.toast == toast { state.toast = nil }
+                    }
+                }
+                    .padding(.top, Space.x3)
                     .contentShape(Capsule())
                     .onTapGesture { }
-                    .accessibilityAddTraits(.updatesFrequently)
-                    .transition(.opacity)
-                    .task(id: toast) {
-                        try? await Task.sleep(for: .seconds(2))
-                        guard !Task.isCancelled else { return }
-                        withAnimation(.easeOut(duration: 0.35)) {
-                            if state.toast == toast { state.toast = nil }
-                        }
-                    }
             }
         }
         .overlay {
             if sealStampVisible {
-                VStack(spacing: 1) {
-                    Text(Words.byID["w_jiak"]?.hanzi ?? "✦")
-                        .font(.system(size: 40, weight: .black, design: .rounded))
-                    Text("SEALED")
-                        .font(.caption.weight(.black))
-                        .tracking(2)
-                }
-                .foregroundStyle(Palette.red)
-                .padding(14)
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.red, lineWidth: 5))
-                .rotationEffect(.degrees(-11))
+                JBSeal(hanzi: Words.byID["w_jiak"]?.hanzi ?? "✦", visible: sealStampVisible)
                 .transition(.scale(scale: 1.7).combined(with: .opacity))
                 .allowsHitTesting(false)
                 .accessibilityLabel("Journal page sealed")

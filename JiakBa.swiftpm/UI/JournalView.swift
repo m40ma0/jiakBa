@@ -4,10 +4,10 @@ struct JournalView: View {
     @ObservedObject var state: GameState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.x2) {
             HStack {
                 Text("Siti's Decipher Journal")
-                    .font(.largeTitle.bold())
+                    .font(JBType.display)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Spacer(minLength: 12)
@@ -17,20 +17,20 @@ struct JournalView: View {
                 .pickerStyle(.menu)
             }
             if let page = Pages.all.first(where: { $0.id == state.journalPageID }) {
-                Text(page.title.text(state.language)).font(.title3.bold())
+                Text(page.title.text(state.language)).font(JBType.title)
                 Text("Select a word slot, then tap a meaning card. You can also drag.")
-                    .font(.caption)
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Word slots").font(.headline)
+                    .font(JBType.caption)
+                HStack(alignment: .top, spacing: Space.x3) {
+                    VStack(alignment: .leading, spacing: Space.x2) {
+                        Text("Word slots").font(JBType.headline)
                         ForEach(page.wordIDs, id: \.self) { id in wordSlot(id) }
                         Spacer(minLength: 0)
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
-                    Rectangle().fill(Palette.ink.opacity(0.35)).frame(width: 1)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Meaning cards").font(.headline)
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    Rectangle().fill(JBColor.ink.opacity(0.35)).frame(width: 1)
+                    VStack(alignment: .leading, spacing: Space.x2) {
+                        Text("Meaning cards").font(JBType.headline)
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.x2), count: 3), spacing: Space.x2) {
                             ForEach(availableCards(page: page), id: \.self) { concept in card(concept) }
                         }
                         Spacer(minLength: 0)
@@ -40,18 +40,18 @@ struct JournalView: View {
                 .frame(maxHeight: .infinity, alignment: .top)
                 HStack {
                     if (state.save.pageAttempts[page.id] ?? 0) >= 4 {
-                        Button("Show me") { state.revealCurrentPage() }.buttonStyle(.bordered)
+                        Button("Show me") { state.revealCurrentPage() }.buttonStyle(JBButtonStyle(variant: .secondary))
                     }
                     Spacer()
                     Button(UIStrings.seal.text(state.language)) { state.sealJournalPage() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(JBButtonStyle(variant: .primary))
                         .accessibilityHint("Checks the matching and stamps the page")
                 }
             }
         }
-        .padding(16)
-        .foregroundStyle(Palette.ink)
-        .background(Palette.paper.ignoresSafeArea())
+        .padding(Space.x4)
+        .foregroundStyle(JBColor.ink)
+        .background(JBColor.surface.ignoresSafeArea())
     }
 
     private func wordSlot(_ id: String) -> some View {
@@ -61,22 +61,22 @@ struct JournalView: View {
         return Button { state.selectJournalWord(id) } label: {
             HStack {
                 VStack(alignment: .leading) {
-                    Text(word.roman).font(.headline)
-                    if state.save.settings.showPOJ, let poj = word.poj { Text("POJ · \(poj)").font(.caption2) }
-                    if let hanzi = word.hanzi, state.save.settings.showHanzi { Text(hanzi).font(.caption) }
+                    Text(word.roman).font(JBType.headline)
+                    if state.save.settings.showPOJ, let poj = word.poj { Text("POJ · \(poj)").font(JBType.micro) }
+                    if let hanzi = word.hanzi, state.save.settings.showHanzi { Text(hanzi).font(JBType.caption) }
                 }
                 Spacer()
                 Text(assigned.map(gloss) ?? "Choose a card")
-                    .font(.subheadline.weight(.semibold))
+                    .font(JBType.subheadlineEmphasis)
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle.dashed")
                 if state.journalHintWordID == id { Label("Hint", systemImage: "lightbulb") }
             }
-            .padding(12)
-            .foregroundStyle(Palette.ink)
-            .background(selected ? Palette.butter : (state.journalHintWordID == id ? Palette.mint : Color.white), in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.ink, lineWidth: 1.5))
+            .padding(Space.x3)
+            .foregroundStyle(JBColor.ink)
+            .background(selected ? JBColor.surfaceButter : (state.journalHintWordID == id ? JBColor.surfaceMint : JBColor.surfaceRaised), in: RoundedRectangle(cornerRadius: Radius.md))
+            .overlay(RoundedRectangle(cornerRadius: Radius.md).stroke(JBColor.ink, lineWidth: 1.5))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(JBButtonStyle(variant: .ghost))
         .dropDestination(for: String.self) { items, _ in
             guard let raw = items.first, let concept = ConceptID(rawValue: raw) else { return false }
             state.selectJournalWord(id)
@@ -87,20 +87,17 @@ struct JournalView: View {
     }
 
     private func card(_ concept: ConceptID) -> some View {
-        Button { state.placeJournalCard(concept) } label: {
-            VStack(spacing: 6) {
-                Image(systemName: concept.symbolName).font(.title2)
-                Text(gloss(concept)).font(.subheadline.bold()).multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity, minHeight: 84)
-            .padding(8)
-            .foregroundStyle(Palette.ink)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 13))
-            .overlay(RoundedRectangle(cornerRadius: 13).stroke(Palette.ink, lineWidth: 1.5))
+        let expected = state.journalSelectionWordID.flatMap { Words.byID[$0]?.concept }
+        let correctAssignment = state.journalAssignments.contains { assignment in
+            assignment.value == concept && Words.byID[assignment.key]?.concept == concept
         }
-        .buttonStyle(.plain)
-        .draggable(concept.rawValue)
-        .accessibilityLabel("Meaning card: \(gloss(concept))")
+        let wrongAssignment = state.journalAssignments.contains { assignment in
+            assignment.value == concept && Words.byID[assignment.key]?.concept != concept
+        }
+        let cardState: JBMeaningCard.State = correctAssignment ? .matched
+            : (wrongAssignment ? .wrong : (expected == concept ? .selected : .neutral))
+        return JBMeaningCard(title: gloss(concept), systemImage: concept.symbolName, state: cardState, action: { state.placeJournalCard(concept) }, accessibilityHint: "Assigns this meaning to the selected word")
+            .draggable(concept.rawValue)
     }
 
     private func availableCards(page: JournalPage) -> [ConceptID] {

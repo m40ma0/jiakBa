@@ -5,38 +5,38 @@ struct LanguagePicker: View {
     @Binding var showDraftLanguages: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.x2) {
+            HStack(spacing: Space.x2) {
                 languageButton(.en)
                 Button(showDraftLanguages ? "Hide drafts" : UIStrings.moreLanguagesDraft.text(state.language)) {
                     showDraftLanguages.toggle()
                 }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
+                .font(JBType.captionEmphasis)
+                .foregroundStyle(JBColor.accentInk)
             }
             if showDraftLanguages {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.x2) {
                         languageButton(.id, draft: true)
                         languageButton(.fil, draft: true)
                         languageButton(.my, draft: true, enabled: false)
                     }
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: Space.x2) {
                         languageButton(.id, draft: true)
                         languageButton(.fil, draft: true)
                         languageButton(.my, draft: true, enabled: false)
                     }
                 }
                 Text("Draft translations are unverified. English is the only language offered as verified.")
-                    .font(.caption)
-                    .foregroundStyle(.white)
+                    .font(JBType.caption)
+                    .foregroundStyle(JBColor.accentInk)
                 Text("Burmese text is not supplied yet, so Myanmar cannot be selected in this copy.")
-                    .font(.caption)
-                    .foregroundStyle(.white)
+                    .font(JBType.caption)
+                    .foregroundStyle(JBColor.accentInk)
             }
         }
-        .padding(12)
-        .background(Palette.ink.opacity(0.94), in: RoundedRectangle(cornerRadius: 16))
+        .padding(Space.x3)
+        .background(JBColor.ink.opacity(0.94), in: RoundedRectangle(cornerRadius: Radius.lg))
     }
 
     private func languageButton(_ lang: Lang, draft: Bool = false, enabled: Bool = true) -> some View {
@@ -44,13 +44,13 @@ struct LanguagePicker: View {
             state.save.settings.lang = lang
         } label: {
             Text(draft ? "\(lang.displayName) · draft" : lang.displayName)
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 8)
-                .foregroundStyle(.white)
-                .background(state.language == lang ? Palette.red : Palette.teal, in: Capsule())
+                .font(JBType.subheadlineEmphasis)
+                .padding(.horizontal, Space.x3)
+                .padding(.vertical, Space.x2)
+                .foregroundStyle(JBColor.accentInk)
+                .background(state.language == lang ? JBColor.accent : JBColor.teal, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(JBButtonStyle(variant: .ghost))
         .disabled(!enabled)
         .accessibilityLabel(enabled
             ? (draft ? "\(lang.displayName), draft translation, unverified" : lang.displayName)

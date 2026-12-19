@@ -17,3 +17,10 @@
 - The assistant ran `tools/typecheck.sh`; the Package.swift and full 61-file Catalyst checks passed with the Swift Playground SDK/plugin. The script emitted sandbox-application warnings but exited successfully.
 - The assistant ran `tools/content_check.sh`. It exited 1 because the required family recordings are not installed and reported draft language entries as unverified; its generated translation review sheet was refreshed. No content was marked verified.
 - No simulator or Swift Playground launch was run. The selected developer directory is Command Line Tools, and the user will test the app in Swift Playground. No later overhaul part was started.
+
+## 2026-12-19 — Overhaul Part B
+
+- An AI coding assistant added the shared SwiftUI design tokens, JB component wrappers, named motion presets and a Debug-menu Design Gallery, then migrated app screens from the old palette and hand-styled font/spacing/button values. It integrated the shared story card, compact HUD, dialogue token view, Journal meaning cards, sheet, toast and seal.
+- The assistant ran `tools/typecheck.sh`; Package.swift and the full 64-file Catalyst source check passed using the Swift Playground SDK/plugin. Sandbox warnings were emitted by plugin execution.
+- The assistant ran `tools/content_check.sh` using the app-matched SDK and an isolated module cache. It compiled and then exited 1 for the ten required but absent Prologue audio files. Draft translations remain unverified; no flags or user recordings were changed.
+- The Debug contrast assertions cover defined text-on-surface pairs. No runtime visual review, simulator or Swift Playground launch was run.

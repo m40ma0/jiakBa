@@ -16,11 +16,11 @@ struct MemoryWallView: View {
     @State private var memoryToDelete: MemoryRecord?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Memory Wall").font(.largeTitle.bold())
-            Text(UIStrings.privateDevice.text(state.language)).font(.headline)
+        VStack(alignment: .leading, spacing: Space.x4) {
+            Text("Memory Wall").font(JBType.display)
+            Text(UIStrings.privateDevice.text(state.language)).font(JBType.headline)
             Text("Record a story or add a photo. Memories stay on this device and can appear as frames in Ah Ma's flat.")
-                .font(.subheadline)
+                .font(JBType.subheadline)
             Form {
                 TextField("Memory title", text: $title)
                 TextField("A note about this memory", text: $note, axis: .vertical)
@@ -33,7 +33,7 @@ struct MemoryWallView: View {
                     ProgressView(value: recorder.inputLevel)
                         .accessibilityLabel("Memory recording input level")
                     Text("Recording input level · maximum 5 minutes")
-                        .font(.caption)
+                        .font(JBType.caption)
                     Button("Stop memory recording") {
                         pendingAudioURL = recorder.stopRecording()
                         status = "Memory audio saved on this device."
@@ -42,17 +42,17 @@ struct MemoryWallView: View {
                     Button("Record a memory") { explainPermission = true }
                 }
                 Button("Add to the Memory Wall") { saveMemory() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(JBButtonStyle(variant: .primary))
                     .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty || recorder.isRecording)
-                if let status { Text(status).font(.caption) }
+                if let status { Text(status).font(JBType.caption) }
             }
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 12)], spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: Space.x3)], spacing: Space.x3) {
                     ForEach(state.save.memories) { memory in
-                        VStack(alignment: .leading, spacing: 7) {
+                        VStack(alignment: .leading, spacing: Space.x2) {
                             memoryPhoto(memory)
-                            Text(memory.title).font(.headline)
-                            Text(memory.note).font(.caption)
+                            Text(memory.title).font(JBType.headline)
+                            Text(memory.note).font(JBType.caption)
                             if let audioFilename = memory.audioFilename {
                                 Button("Play memory") { playMemory(audioFilename) }
                             }
@@ -61,16 +61,16 @@ struct MemoryWallView: View {
                                 showDeleteConfirmation = true
                             }
                         }
-                        .padding(10)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+                        .padding(Space.x3)
+                        .background(JBColor.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.lg))
                         .accessibilityElement(children: .contain)
                     }
                 }
             }
         }
-        .padding(16)
-        .foregroundStyle(Palette.ink)
-        .background(Palette.paper.ignoresSafeArea())
+        .padding(Space.x4)
+        .foregroundStyle(JBColor.ink)
+        .background(JBColor.surface.ignoresSafeArea())
         .onDisappear { discardUnsavedDraft() }
         .alert("Before recording a memory", isPresented: $explainPermission) {
             Button("Cancel", role: .cancel) { }
@@ -146,13 +146,13 @@ struct MemoryWallView: View {
                 .scaledToFill()
                 .frame(maxWidth: .infinity, minHeight: 95, maxHeight: 95)
                 .clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.md))
                 .accessibilityLabel("Family memory photo")
         } else {
             Image(systemName: "photo.artframe")
-                .font(.system(size: 40))
+                .font(JBType.icon)
                 .frame(maxWidth: .infinity, minHeight: 95)
-                .background(Palette.butter, in: RoundedRectangle(cornerRadius: 12))
+                .background(JBColor.surfaceButter, in: RoundedRectangle(cornerRadius: Radius.md))
                 .accessibilityLabel("No photo attached")
         }
     }

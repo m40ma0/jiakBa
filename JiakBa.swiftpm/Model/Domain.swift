@@ -208,7 +208,7 @@ struct SaveGame: Codable, Sendable {
     }
 }
 
-enum AppRoute: String, Codable { case title, game, realLife, settings, about }
+enum AppRoute: String, Codable { case title, game, realLife, settings, about, designGallery }
 enum ZoneID: String, Codable, CaseIterable, Hashable, Sendable { case busStop, walkway, voidDeck, liftL1, liftL7, corridor, kitchen, livingRoom, bedroom, kopitiam }
 
 extension ZoneID {

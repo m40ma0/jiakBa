@@ -17,12 +17,12 @@ struct NeighbourStoriesView: View {
         List {
             Section {
                 Text("Small stories from the people around Block 88. Read at your own pace.")
-                    .font(.subheadline)
+                    .font(JBType.subheadline)
             }
             ForEach(NeighbourStories.forNeighbour(neighbourID)) { story in
                 Section {
                     Text(story.text.text(state.language))
-                        .font(.body)
+                        .font(JBType.body)
                     Button {
                         state.markNeighbourStoryRead(story.id)
                         state.toast = "Story remembered: \(story.title.text(state.language))"

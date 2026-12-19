@@ -57,7 +57,7 @@ struct VoiceStudioView: View {
     var body: some View {
         Form {
             Section {
-                Text(UIStrings.privateDevice.text(state.language)).font(.headline)
+                Text(UIStrings.privateDevice.text(state.language)).font(JBType.headline)
                 Text(voicePack == "Family"
                     ? "Record a family Hokkien line. New takes are stored as separate files; earlier recordings are kept."
                     : "Record a helper-language phrase. New takes are stored as separate files; earlier recordings are kept.")
@@ -73,19 +73,19 @@ struct VoiceStudioView: View {
                     .disabled(recorder.isRecording)
                 if lines.isEmpty {
                     Text("There are no helper-language phrases for \(state.language.displayName) yet. The translation pack has no reviewed or draft phrase entries for this language.")
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.rust)
+                        .font(JBType.subheadline)
+                        .foregroundStyle(JBColor.accentRust)
                 } else {
                     Picker("Line", selection: $selectedLine) {
                         ForEach(lines, id: \.self) { line in Text(line).tag(line) }
                     }
                     .disabled(recorder.isRecording)
                     Text(selectedLinePrompt)
-                        .font(.body)
+                        .font(JBType.body)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text("The recorded file is private to this device. The chosen speaker name and consent note are stored in the local pack manifest.")
-                    .font(.caption)
+                    .font(JBType.caption)
             }
             Section("Recording") {
                 Picker("Voice pack", selection: $voicePack) {
@@ -98,7 +98,7 @@ struct VoiceStudioView: View {
                     ProgressView(value: recorder.inputLevel)
                         .accessibilityLabel("Microphone input level")
                     Text("Recording input level · stops automatically after 30 seconds")
-                        .font(.caption)
+                        .font(JBType.caption)
                     Button("Stop recording") {
                         let completedURL = recorder.stopRecording()
                         activeURL = completedURL
@@ -106,19 +106,19 @@ struct VoiceStudioView: View {
                             message = "Recording saved locally for \(selectedLine)."
                         }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(JBButtonStyle(variant: .primary))
                 } else {
                 Button("Record this line") { explainPermission = true }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(JBButtonStyle(variant: .primary))
                     .disabled(!consent || speakerName.trimmingCharacters(in: .whitespaces).isEmpty || selectedLine.isEmpty)
                         .accessibilityHint("Opens the microphone explanation before requesting access")
                 }
                 if !recorder.isRecording, let activeURL {
                     Button("Play this take") { RecorderService.shared.play(activeURL) }
                 }
-                if let message { Text(message).font(.subheadline) }
+                if let message { Text(message).font(JBType.subheadline) }
                 Text("Record no more than 30 seconds per line. Keep originals in your project recordings folder.")
-                    .font(.caption)
+                    .font(JBType.caption)
             }
         }
         .navigationTitle("Voice Studio")

@@ -7,10 +7,10 @@ struct DialogueView: View {
     @State private var playbackRequiresCaption = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.x2) {
             HStack {
                 Text(speakerName(utterance.speaker))
-                    .font(.headline)
+                    .font(JBType.headline)
                 Spacer()
                 Button {
                     replay()
@@ -35,19 +35,19 @@ struct DialogueView: View {
                 return true
             }) {
                 Text(utterance.translation.text(state.language))
-                    .font(.subheadline.weight(.semibold))
+                    .font(JBType.subheadlineEmphasis)
                     .accessibilityLabel("Translation: \(utterance.translation.text(state.language))")
             }
             if let playbackCaption, state.save.settings.alwaysCaptions || playbackRequiresCaption {
                 Text(playbackCaption)
-                    .font(.caption)
-                    .foregroundStyle(Palette.ink.opacity(0.75))
+                    .font(JBType.caption)
+                    .foregroundStyle(JBColor.ink.opacity(0.75))
                     .accessibilityLabel("Caption: \(playbackCaption)")
             }
         }
-        .padding(12)
-        .foregroundStyle(Palette.ink)
-        .background(Palette.paper.opacity(0.88), in: RoundedRectangle(cornerRadius: 14))
+        .padding(Space.x3)
+        .foregroundStyle(JBColor.ink)
+        .background(JBColor.surface.opacity(0.88), in: RoundedRectangle(cornerRadius: Radius.lg))
         .accessibilityElement(children: .contain)
     }
 
@@ -92,49 +92,40 @@ private struct FlowTokens: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { tokenViews }
-            VStack(alignment: .leading, spacing: 6) { tokenViews }
+            HStack(spacing: Space.x2) { tokenViews }
+            VStack(alignment: .leading, spacing: Space.x2) { tokenViews }
         }
     }
 
     @ViewBuilder private var tokenViews: some View {
-        ForEach(Array(tokens.enumerated()), id: \.offset) { _, token in
+        ForEach(Array(tokens.enumerated()), id: \.offset) { index, token in
             switch token {
             case let .word(id):
                 if let word = Words.byID[id] {
                     let known = Pages.all.contains(where: { $0.preRevealed.contains(id) })
                         || (state.save.words[id]?.level ?? .unknown) != .unknown
                         || (state.language == .id && word.sharedMalay != nil)
-                    Button {
-                        if let audioID = word.wordAudioID {
-                            AudioDirector.shared.playFamilyLine(audioID, caption: word.gloss.text(state.language))
-                        }
-                    } label: {
-                        VStack(spacing: 2) {
-                            if known { Text(word.gloss.text(state.language)).font(.headline.bold()) }
-                            Text(word.roman)
-                                .font(known ? .caption : .body)
-                                .blur(radius: known ? 0 : 1.5)
-                            if state.save.settings.showPOJ, known, let poj = word.poj {
-                                Text("POJ · \(poj)").font(.caption2)
-                            }
-                            if state.save.settings.showHanzi, let hanzi = word.hanzi { Text(hanzi).font(.caption2) }
-                            if word.id == "w_makan", state.save.words[word.id]?.level == .mastered {
-                                Text(UIStrings.sharedWord.text(state.language))
-                                    .font(.caption2.bold())
-                                    .foregroundStyle(Palette.teal)
-                            }
-                        }
-                        .padding(6)
-                        .foregroundStyle(Palette.ink)
-                        .background(known ? Palette.mint : Palette.butter, in: RoundedRectangle(cornerRadius: 8))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(known ? "\(word.gloss.text(state.language)), \(word.roman)\(word.id == "w_makan" && state.save.words[word.id]?.level == .mastered ? ", shared word" : "")" : "Unknown word, spelled \(word.roman.map(String.init).joined(separator: "-")); double-tap to hear")
-                    .accessibilityHint("Plays the recorded Hokkien word")
+                    let detailParts = [
+                        state.save.settings.showPOJ && known ? word.poj.map { "POJ · \($0)" } : nil,
+                        state.save.settings.showHanzi ? word.hanzi : nil
+                    ].compactMap { $0 }
+                    let mastered = word.id == "w_makan" && state.save.words[word.id]?.level == .mastered
+                    JBTokenView(
+                        kind: known ? .known : .unknown,
+                        roman: word.roman,
+                        meaning: known ? word.gloss.text(state.language) : nil,
+                        detail: detailParts.isEmpty ? nil : detailParts.joined(separator: " · "),
+                        badge: mastered ? UIStrings.sharedWord.text(state.language) : nil,
+                        revealIndex: index,
+                        action: {
+                            if let audioID = word.wordAudioID { AudioDirector.shared.playFamilyLine(audioID, caption: word.gloss.text(state.language)) }
+                        },
+                        accessibilityLabel: known ? "\(word.gloss.text(state.language)), \(word.roman)\(mastered ? ", shared word" : "")" : "Unknown word, spelled \(word.roman.map(String.init).joined(separator: "-")); double-tap to hear",
+                        accessibilityHint: "Plays the recorded Hokkien word"
+                    )
                 }
             case let .particle(text), let .text(text):
-                Text(text).font(.headline).accessibilityLabel(text)
+                JBTokenView(kind: .particle, roman: text, revealIndex: index, accessibilityLabel: text)
             }
         }
     }

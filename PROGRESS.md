@@ -20,7 +20,7 @@ The app source now covers the story, world, learning loop, recording tools, acce
 
 ## Decisions
 
-- The current Overhaul Spec gates work by part: finish Part A, then wait for the user's “next” before starting Part B.
+- The Overhaul Spec originally gated parts one at a time. The user later authorized completing all remaining parts in one pass, with separate checks and commits for review.
 - The manifest keeps its generated product name; only the requested resources, landscape and microphone settings were added. It still names the product “My App”.
 - Hokkien and non-English text remain draft content; no verified flags were added.
 - The app has no network code. The Prologue does not ask for microphone access. Live Ear and Voice Studio recording show an explanation and request permission only after the user continues.
@@ -54,8 +54,17 @@ The app source now covers the story, world, learning loop, recording tools, acce
 - Added the level-seven cutaway wall, window, floor, skirting, room dividers, ceiling lamp, seated-table layout and a moving lift with five neighbour vignettes. Flat characters now fill about 18–20% of the visible world height at the requested focus zoom; the flat number sits clear of the plants.
 - Added the post-reply `u_p03` payoff and “Shared word!” marker, a red seal animation, distinct eat/full pictograms, high-contrast reply controls without IDs, and a more readable title screen.
 - `tools/typecheck.sh` passed the Package.swift check and the full 61-file Catalyst check using the Swift Playground SDK/plugin. The script prints `sandbox-exec: sandbox_apply: Operation not permitted` warnings, but exited 0.
-- `tools/content_check.sh` ran and exited 1 because the required family audio files are absent; it listed draft strings as unverified and generated `docs/TRANSLATION_REVIEW.md`. No verification flags were changed.
-- Command Line Tools are selected (`xcode-select -p` returns `/Library/Developer/CommandLineTools`), so this environment did not provide an Xcode simulator run. Swift Playground runtime testing remains with the user. Part B has not started.
+- `tools/content_check.sh` ran and exited 1 because the required family audio files are absent; it listed draft strings as unverified and generated `docs/TRANSLATION_REVIEW.md`. No verification flags were changed. Part B improves the script to use Swift Playground's SDK and a temporary module cache, avoiding a Command Line Tools SDK/compiler mismatch.
+- Command Line Tools are selected (`xcode-select -p` returns `/Library/Developer/CommandLineTools`), so this environment did not provide an Xcode simulator run. Swift Playground runtime testing remains with the user.
+
+## Overhaul Part B — Design system
+
+- Added semantic SwiftUI tokens for the 4-point spacing scale, radius scale, Dynamic Type font roles, GAME_DESIGN §12 palette, warm elevations and common layout sizes. Replaced the old app/UI Palette and migrated screen colour, font, spacing and button styling to the shared tokens.
+- Added JBCard, JBButton variants/sizes with pressed feedback and guarded haptics, JBChip, JBSheet, JBToast, JBHUD, JBStoryCard, JBTokenView, JBMeaningCard, JBSeal and JBProgressDots. The Prologue uses the pinned-control story card, the game HUD collapses to icons when narrow, Dialogue uses the shared token component and Journal meaning cards show their state.
+- Added Motion presets and a Debug-menu Design Gallery with component examples and states. The root debug pass asserts WCAG contrast of the defined text/background pairs.
+- `tools/typecheck.sh` passed the Package.swift check and the full 64-file Catalyst check with the Swift Playground SDK/plugin. Sandbox warnings were printed by Swift macros; the command exited 0.
+- `tools/content_check.sh` compiles with Swift Playground's SDK and an isolated module cache. It exits 1 for the known ten missing Prologue clips and unverified draft translations; it found no content reference errors. No family recordings were added.
+- No simulator, Swift Playground launch or screenshot review is available in this environment; Part B's visual layout remains unverified at 1024×768.
 
 ## Asset locations
 

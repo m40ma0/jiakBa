@@ -13,12 +13,12 @@ struct TalkBoardView: View {
     private let synthesizer = AVSpeechSynthesizer()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.x3) {
             HStack {
                 VStack(alignment: .leading) {
-                    Text("Talk Board").font(.largeTitle.bold())
+                    Text("Talk Board").font(JBType.display)
                     Text(realLife ? "Two-way helper and family cards" : "Siti's phone")
-                        .font(.subheadline)
+                        .font(JBType.subheadline)
                 }
                 Spacer()
                 if realLife {
@@ -30,19 +30,19 @@ struct TalkBoardView: View {
                         selectedIDs.removeAll()
                         selectedAhMaIDs.removeAll()
                     }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(JBButtonStyle(variant: .primary))
                         .accessibilityHint("Switches the large pictogram board")
                 }
             }
-            Text(UIStrings.privateDevice.text(state.language)).font(.caption.weight(.semibold))
+            Text(UIStrings.privateDevice.text(state.language)).font(JBType.captionEmphasis)
             if !helperSide && realLife { ahMaSide } else { helperSideView }
             if !selectedIDs.isEmpty {
                 HStack {
                     Text("Selected: \(selectedIDs.compactMap { Responses.byID[$0]?.meaning.text(state.language) }.joined(separator: ", "))")
-                        .font(.caption).lineLimit(2)
+                        .font(JBType.caption).lineLimit(2)
                     Spacer()
                     Button("Clear") { selectedIDs.removeAll() }
-                    Button("Play") { playSelected() }.buttonStyle(.borderedProminent)
+                    Button("Play") { playSelected() }.buttonStyle(JBButtonStyle(variant: .primary))
                     Button("Slow") { playSelected(rate: 0.75) }
                         .accessibilityLabel("Repeat selected phrases slowly")
                 }
@@ -50,7 +50,7 @@ struct TalkBoardView: View {
             if realLife, !helperSide, !selectedAhMaIDs.isEmpty {
                 HStack {
                     Text("Selected: \(selectedAhMaIDs.map { Words.byID[$0]?.gloss.text(state.language) ?? $0 }.joined(separator: ", "))")
-                        .font(.caption).lineLimit(2)
+                        .font(JBType.caption).lineLimit(2)
                     Spacer()
                     Button("Clear") { selectedAhMaIDs.removeAll() }
                     Button("Repeat") { playSelectedAhMa() }
@@ -58,40 +58,40 @@ struct TalkBoardView: View {
                 }
             }
             if let lastCaption, state.save.settings.alwaysCaptions || lastCaption.hasPrefix("Babble placeholder") {
-                Text(lastCaption).font(.caption).accessibilityLabel("Voice caption: \(lastCaption)")
+                Text(lastCaption).font(JBType.caption).accessibilityLabel("Voice caption: \(lastCaption)")
             }
             if realLife {
                 Text("The optional Share / Print sheet contains phrase text only and opens only when you choose it.")
-                    .font(.caption2)
-                    .foregroundStyle(Palette.ink.opacity(0.72))
+                    .font(JBType.micro)
+                    .foregroundStyle(JBColor.ink.opacity(0.72))
             }
         }
-        .padding(18)
-        .foregroundStyle(Palette.ink)
-        .background(Palette.paper.ignoresSafeArea())
+        .padding(Space.x4)
+        .foregroundStyle(JBColor.ink)
+        .background(JBColor.surface.ignoresSafeArea())
         .searchable(text: $searchQuery, prompt: "Search Talk Board phrases")
     }
 
     private var helperSideView: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Space.x2) {
             if state.language != .en && Responses.all.contains(where: { !$0.meaning.hasTranslation(for: state.language) }) {
                 Label("English meanings are shown. Reviewed \(state.language.displayName) response translations are not included yet.", systemImage: "text.bubble")
-                    .font(.caption)
-                    .foregroundStyle(Palette.rust)
+                    .font(JBType.caption)
+                    .foregroundStyle(JBColor.accentRust)
             }
             ScrollView(.horizontal) {
                 HStack {
                     ForEach(TalkBoardCategory.allCases, id: \.self) { category in
                         Button(category.title) { selectedCategory = category }
-                            .buttonStyle(.bordered)
-                            .tint(selectedCategory == category ? Palette.red : Palette.teal)
+                            .buttonStyle(JBButtonStyle(variant: .secondary))
+                            .tint(selectedCategory == category ? JBColor.accent : JBColor.teal)
                             .accessibilityLabel(selectedCategory == category ? "\(category.title), selected" : category.title)
                     }
                 }
             }
             .scrollIndicators(.hidden)
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: realLife ? 150 : 130), spacing: 12)], spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: realLife ? 150 : 130), spacing: Space.x3)], spacing: Space.x3) {
                     ForEach(filteredResponses) { response in
                         let isFavorite = state.save.favoriteResponseIDs.contains(response.id)
                         ZStack(alignment: .topTrailing) {
@@ -99,29 +99,29 @@ struct TalkBoardView: View {
                                 if selectedIDs.count < 3 { selectedIDs.append(response.id) }
                                 if !realLife { state.playResponse(response.id) }
                             } label: {
-                                VStack(spacing: 7) {
-                                    Image(systemName: response.concepts.first?.symbolName ?? "text.bubble").font(.largeTitle)
-                                    Text(response.meaning.text(state.language)).font(.headline).multilineTextAlignment(.center)
-                                    Text(roman(response.id)).font(.caption).multilineTextAlignment(.center)
+                                VStack(spacing: Space.x2) {
+                                    Image(systemName: response.concepts.first?.symbolName ?? "text.bubble").font(JBType.display)
+                                    Text(response.meaning.text(state.language)).font(JBType.headline).multilineTextAlignment(.center)
+                                    Text(roman(response.id)).font(JBType.caption).multilineTextAlignment(.center)
                                     if let audioID = response.audioID,
                                        case .recording = VoiceBank.resolve(audioID, caption: response.meaning.text(state.language)) {
-                                        Label(VoiceBank.familySpeaker(for: audioID) ?? "Family voice", systemImage: "waveform").font(.caption2)
+                                        Label(VoiceBank.familySpeaker(for: audioID) ?? "Family voice", systemImage: "waveform").font(JBType.micro)
                                     } else {
-                                        Text("Babble · captioned").font(.caption2)
+                                        Text("Babble · captioned").font(JBType.micro)
                                     }
                                 }
                                 .frame(maxWidth: .infinity, minHeight: realLife ? 125 : 98)
-                                .padding(10)
-                                .background(isFavorite ? Palette.butter : Color.white, in: RoundedRectangle(cornerRadius: 16))
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.ink, lineWidth: 2))
+                                .padding(Space.x3)
+                                .background(isFavorite ? JBColor.surfaceButter : JBColor.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.lg))
+                                .overlay(RoundedRectangle(cornerRadius: Radius.lg).stroke(JBColor.ink, lineWidth: 2))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(JBButtonStyle(variant: .ghost))
                             .accessibilityLabel("\(response.meaning.text(state.language)). \(roman(response.id)). Tap to play.")
                             .accessibilityHint("Family recording if installed, otherwise a labelled babble placeholder")
                             Button { toggleFavorite(response.id) } label: {
                                 Image(systemName: isFavorite ? "star.fill" : "star")
-                                    .font(.title3.weight(.bold))
-                                    .padding(7)
+                                    .font(JBType.title)
+                                    .padding(Space.x2)
                                     .background(.regularMaterial, in: Circle())
                             }
                             .accessibilityLabel(isFavorite ? "Remove \(response.meaning.text(state.language)) from favourites" : "Add \(response.meaning.text(state.language)) to favourites")
@@ -140,18 +140,18 @@ struct TalkBoardView: View {
 
     private var ahMaSide: some View {
         ScrollView {
-            VStack(spacing: 10) {
+            VStack(spacing: Space.x3) {
                 ScrollView(.horizontal) {
                     HStack {
                         ForEach(TalkBoardCategory.allCases, id: \.self) { category in
                             Button(category.title) { selectedCategory = category }
-                                .buttonStyle(.bordered)
-                                .tint(selectedCategory == category ? Palette.red : Palette.teal)
+                                .buttonStyle(JBButtonStyle(variant: .secondary))
+                                .tint(selectedCategory == category ? JBColor.accent : JBColor.teal)
                         }
                     }
                 }
                 .scrollIndicators(.hidden)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 12)], spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: Space.x3)], spacing: Space.x3) {
                     ForEach(filteredAhMaWords, id: \.id) { word in
                         let concept = word.concept
                         let isFavorite = state.save.favoriteConcepts.contains(concept)
@@ -162,26 +162,26 @@ struct TalkBoardView: View {
                                 lastCaption = "Helper phrase: \(phrase). \(state.language == .en ? "English gloss." : "Translation is unverified.")"
                                 if word.gloss.hasTranslation(for: state.language) { speakHelperPhrase(phrase, wordID: word.id) }
                             } label: {
-                                VStack(spacing: 8) {
-                                    Image(systemName: concept.symbolName).font(.system(size: 34, weight: .semibold))
-                                    Text(word.gloss.text(state.language)).font(.headline)
-                                    if state.save.settings.showHanzi, let hanzi = word.hanzi { Text(hanzi).font(.title3) }
+                                VStack(spacing: Space.x2) {
+                                    Image(systemName: concept.symbolName).font(JBType.hanzi)
+                                    Text(word.gloss.text(state.language)).font(JBType.headline)
+                                    if state.save.settings.showHanzi, let hanzi = word.hanzi { Text(hanzi).font(JBType.headline) }
                                     Text(word.gloss.hasTranslation(for: state.language)
                                         ? (state.language == .en ? "English" : "Draft translation")
                                         : "English gloss · no \(state.language.displayName) text")
-                                        .font(.caption2)
+                                        .font(JBType.micro)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: 126)
-                                .padding(10)
-                                .background(isFavorite ? Palette.butter : Color.white, in: RoundedRectangle(cornerRadius: 18))
-                                .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.ink, lineWidth: 2))
+                                .padding(Space.x3)
+                                .background(isFavorite ? JBColor.surfaceButter : JBColor.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.lg))
+                                .overlay(RoundedRectangle(cornerRadius: Radius.lg).stroke(JBColor.ink, lineWidth: 2))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(JBButtonStyle(variant: .ghost))
                             .accessibilityLabel("\(word.gloss.text(state.language)), draft translation")
                             Button { toggleFavorite(concept) } label: {
                                 Image(systemName: isFavorite ? "star.fill" : "star")
-                                    .font(.title3.weight(.bold))
-                                    .padding(7)
+                                    .font(JBType.title)
+                                    .padding(Space.x2)
                                     .background(.regularMaterial, in: Circle())
                             }
                             .accessibilityLabel(isFavorite ? "Remove \(word.gloss.text(state.language)) from favourites" : "Add \(word.gloss.text(state.language)) to favourites")

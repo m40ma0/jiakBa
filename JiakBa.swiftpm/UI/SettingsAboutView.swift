@@ -8,7 +8,7 @@ struct SettingsView: View {
         Form {
             Section("Language") {
                 LanguagePicker(state: state, showDraftLanguages: $showDraftLanguages)
-                    .listRowBackground(Palette.teal)
+                    .listRowBackground(JBColor.teal)
             }
             Section {
                 Button("Back") {
@@ -87,17 +87,17 @@ struct AboutView: View {
                 }
                 Section("Sources and context") {
                     ForEach(Stats.claims) { claim in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(claim.text).font(.headline)
+                        VStack(alignment: .leading, spacing: Space.x1) {
+                            Text(claim.text).font(JBType.headline)
                             if let url = claim.url, let destination = URL(string: url) {
-                                Link(claim.source, destination: destination).font(.caption)
+                                Link(claim.source, destination: destination).font(JBType.caption)
                             } else {
-                                Text(claim.source).font(.caption)
+                                Text(claim.source).font(JBType.caption)
                             }
                         }
                     }
                     Text("Each figure is dated and linked to its source. Recheck current figures before submission.")
-                        .font(.caption)
+                        .font(JBType.caption)
                 }
                 Section("Language review") {
                     Text("Hokkien, Indonesian and Filipino text remain unverified drafts. Burmese text is not included. English is the only verified UI language in this build.")

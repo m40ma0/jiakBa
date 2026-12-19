@@ -6,34 +6,34 @@ struct EarView: View {
     @State private var explainMicrophone = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("The Ear").font(.largeTitle.bold())
-            Text("On-device listening. Audio stays on this device.").font(.subheadline)
-            HStack(spacing: 12) {
-                Image(systemName: "waveform.path").font(.system(size: 36))
+        VStack(alignment: .leading, spacing: Space.x4) {
+            Text("The Ear").font(JBType.display)
+            Text("On-device listening. Audio stays on this device.").font(JBType.subheadline)
+            HStack(spacing: Space.x3) {
+                Image(systemName: "waveform.path").font(JBType.icon)
                     .accessibilityHidden(true)
                 Text("Bundled clip: Ah Ma calling from the bedroom")
             }
             .frame(maxWidth: .infinity, minHeight: 70)
-            .padding(12)
-            .background(Palette.sky, in: RoundedRectangle(cornerRadius: 15))
+            .padding(Space.x3)
+            .background(JBColor.surfaceSky, in: RoundedRectangle(cornerRadius: Radius.lg))
             Button("Analyze bundled clip") { ear.analyzeBundledPrologue() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(JBButtonStyle(variant: .primary))
                 .accessibilityHint("Shows real model outputs or an honest model-missing state")
             Button("Listen live") { explainMicrophone = true }
-                .buttonStyle(.bordered)
+                .buttonStyle(JBButtonStyle(variant: .secondary))
                 .disabled(ear.isListening)
             if ear.isListening {
-                Button("Stop listening") { ear.stopLiveListening() }.buttonStyle(.bordered)
+                Button("Stop listening") { ear.stopLiveListening() }.buttonStyle(JBButtonStyle(variant: .secondary))
             }
             statusView
             Text("The app recognizes only the family-trained classes in its installed model. It is not a Hokkien translator.")
-                .font(.caption)
-            Text(UIStrings.privateDevice.text(state.language)).font(.caption.weight(.semibold))
+                .font(JBType.caption)
+            Text(UIStrings.privateDevice.text(state.language)).font(JBType.captionEmphasis)
         }
-        .padding(20)
-        .foregroundStyle(Palette.ink)
-        .background(Palette.paper.ignoresSafeArea())
+        .padding(Space.x6)
+        .foregroundStyle(JBColor.ink)
+        .background(JBColor.surface.ignoresSafeArea())
         .onAppear { ear.checkAvailability() }
         .onDisappear { if ear.isListening { ear.stopLiveListening() } }
         .alert("Before using the microphone", isPresented: $explainMicrophone) {
@@ -47,7 +47,7 @@ struct EarView: View {
     @ViewBuilder private var statusView: some View {
         switch ear.status {
         case .idle:
-            Text("Ready. The Prologue does not request microphone access.").font(.subheadline)
+            Text("Ready. The Prologue does not request microphone access.").font(JBType.subheadline)
         case .analyzing:
             ProgressView("Analyzing audio on this device")
         case let .result(values):
@@ -56,34 +56,34 @@ struct EarView: View {
                 Button("Add confirmed word cards to Journal (\(confirmableCount(values)))") {
                     state.confirmEarPredictions(values)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(JBButtonStyle(variant: .primary))
                 .accessibilityHint("Adds only family-model labels at 60 percent confidence or higher")
             }
         case let .unsure(values):
             VStack(alignment: .leading) {
-                Text(UIStrings.notSure.text(state.language)).font(.headline)
+                Text(UIStrings.notSure.text(state.language)).font(JBType.headline)
                 resultList(values, title: "Top labels")
                 if confirmableCount(values) > 0 {
                     Button("Add a candidate word card to Journal") {
                         state.confirmEarPredictions(values)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(JBButtonStyle(variant: .secondary))
                     .accessibilityHint("Adds only family-model labels at 60 percent confidence or higher")
                 }
             }
         case .modelMissing:
             Label(UIStrings.modelMissing.text(state.language), systemImage: "waveform.slash")
-                .font(.headline)
-                .foregroundStyle(Palette.rust)
+                .font(JBType.headline)
+                .foregroundStyle(JBColor.accentRust)
             Text("No result was generated. Add AhMaEar.mlmodelbin and the bundled family clip to enable analysis.")
-                .font(.subheadline)
+                .font(JBType.subheadline)
         case .micDenied:
             Text("Microphone access was denied. Use a bundled recording or update access in Settings.")
-                .font(.subheadline)
+                .font(JBType.subheadline)
         case .micUnavailable:
-            Text("No microphone available").font(.subheadline)
+            Text("No microphone available").font(JBType.subheadline)
         case let .failure(message):
-            Text("Analysis could not start: \(message)").font(.subheadline)
+            Text("Analysis could not start: \(message)").font(JBType.subheadline)
         case .listening:
             VStack(alignment: .leading) {
                 Label("Listening live", systemImage: "waveform")
@@ -93,11 +93,11 @@ struct EarView: View {
 
     private func resultList(_ values: [EarPrediction], title: String) -> some View {
         let summary = summarized(values)
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.headline)
+        return VStack(alignment: .leading, spacing: Space.x2) {
+            Text(title).font(JBType.headline)
             Text("Highest confidence across analysis windows")
-                .font(.caption)
-                .foregroundStyle(Palette.ink.opacity(0.72))
+                .font(JBType.caption)
+                .foregroundStyle(JBColor.ink.opacity(0.72))
             ForEach(summary) { value in
                 HStack {
                     Text("\(value.source) · \(value.label)")
@@ -108,8 +108,8 @@ struct EarView: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(12)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 12))
+        .padding(Space.x3)
+        .background(JBColor.surfaceRaised, in: RoundedRectangle(cornerRadius: Radius.md))
     }
 
     private func summarized(_ values: [EarPrediction]) -> [EarPrediction] {
