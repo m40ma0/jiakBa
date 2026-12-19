@@ -66,6 +66,12 @@ The app source now covers the story, world, learning loop, recording tools, acce
 - `tools/content_check.sh` compiles with Swift Playground's SDK and an isolated module cache. It exits 1 for the known ten missing Prologue clips and unverified draft translations; it found no content reference errors. No family recordings were added.
 - No simulator, Swift Playground launch or screenshot review is available in this environment; Part B's visual layout remains unverified at 1024×768.
 
+## Overhaul Part B2 — SwiftPieces compatibility review
+
+- Reviewed the SwiftPieces registry and source for the suggested matches: Toast, Elastic Button, Flip Card, Read-Along Text, Text Reveal, Odometer, Status Morph, Page Dots, Step Trail, Choice Group and Drag to Dismiss. SwiftPieces documents these as individual Swift files under MIT + Commons Clause, with iOS 17 baselines and no package dependency.
+- The inspected sources use UIKit APIs for adaptive colors or touch handling (including `UIColor`, `UIViewRepresentable` and UIKit gesture recognizers). The project rule keeps UIKit in `Platform.swift`, and Part B2 permits only removing preview blocks from copied pieces. No piece met both constraints, so no third-party code was added, no license attribution is required in About, and the existing JB wrappers remain the app components.
+- No SwiftPieces package was installed. The full Catalyst type-check is rerun for this part; Swift Playground runtime behavior remains unverified.
+
 ## Asset locations
 
 - Local family recordings: `recordings/raw/` (excluded from Git)

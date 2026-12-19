@@ -24,3 +24,9 @@
 - The assistant ran `tools/typecheck.sh`; Package.swift and the full 64-file Catalyst source check passed using the Swift Playground SDK/plugin. Sandbox warnings were emitted by plugin execution.
 - The assistant ran `tools/content_check.sh` using the app-matched SDK and an isolated module cache. It compiled and then exited 1 for the ten required but absent Prologue audio files. Draft translations remain unverified; no flags or user recordings were changed.
 - The Debug contrast assertions cover defined text-on-surface pairs. No runtime visual review, simulator or Swift Playground launch was run.
+
+## 2026-12-19 — Overhaul Part B2
+
+- An AI coding assistant reviewed the official SwiftPieces registry and sources for Toast, Elastic Button, Flip Card, Read-Along Text, Text Reveal, Odometer, Status Morph, Page Dots, Step Trail, Choice Group and Drag to Dismiss. The public library states its free pieces are licensed MIT + Commons Clause and copied as individual Swift files, without a package dependency.
+- The candidate sources inspected use UIKit APIs for adaptive colors or gesture handling. The app's existing compatibility rule confines UIKit to `Platform.swift`, and the overhaul spec allows only preview removal in copied pieces. No source was added, so there is no third-party piece attribution to add to About. The app keeps its own JB component implementations.
+- No SwiftPieces CLI, package dependency or runtime network call was added. No component source was shipped.
