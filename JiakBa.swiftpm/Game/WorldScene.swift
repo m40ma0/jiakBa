@@ -12,13 +12,18 @@ final class WorldScene: SKScene {
     private var cameraRig = CameraRig()
     private let mainCamera = SKCameraNode()
     private var cameraZoom: CGFloat = 1
-    private var rain: SKEmitterNode?
+    private var rainNear: SKEmitterNode?
+    private var rainFar: SKEmitterNode?
+    private var lightingTint: SKSpriteNode?
     private var previousTime: TimeInterval = 0
     private(set) var currentZone: ZoneID = .busStop
     private var worldAudioActive = false
     private var facing: CGFloat = 1
     private var lastNPCUpdateHour = -1
     private var lastWeatherState: WeatherState?
+    private var lastDuskState = false
+    private var destinationMarker: SKNode?
+    private var markerDestinationZone: ZoneID?
     private var leftWasPressed = false
     private var rightWasPressed = false
     private var liftRideDestination: ZoneID?
@@ -40,8 +45,22 @@ final class WorldScene: SKScene {
         cameraRig.reduceMotion = state.save.settings.reduceMotionOverride
         WorldBuilder.build(in: self)
         updateCameraLayout()
-        rain = WeatherSystem.makeRain()
-        if let rain { rain.position = CGPoint(x: 0, y: 850); mainCamera.addChild(rain) }
+        let farRain = WeatherSystem.makeRain(speed: 220, alpha: 0.10, length: 12, spread: 1500)
+        farRain.position = CGPoint(x: 0, y: 470)
+        farRain.particleZPosition = 14
+        rainFar = farRain
+        mainCamera.addChild(farRain)
+        let nearRain = WeatherSystem.makeRain(speed: 560, alpha: 0.24, length: 14, spread: 1600)
+        nearRain.position = CGPoint(x: 0, y: 530)
+        nearRain.particleZPosition = 60
+        rainNear = nearRain
+        mainCamera.addChild(nearRain)
+        let tint = SKSpriteNode(color: .black, size: size)
+        tint.alpha = 0
+        tint.zPosition = 50
+        tint.name = "time_of_day_tint"
+        lightingTint = tint
+        mainCamera.addChild(tint)
         updateWeather(state.weather)
         updateLighting(hour: state.worldHour)
         if let player { mainCamera.position = player.position }
@@ -54,20 +73,14 @@ final class WorldScene: SKScene {
         updateCameraLayout()
     }
 
-    private func updateCameraLayout() {
-        guard size.height > 0 else { return }
-        mainCamera.setScale(size.height / Tuning.worldHeight / cameraZoom)
-        let halfVisibleWidth = size.width * mainCamera.xScale / 2
-        cameraRig.minimumX = halfVisibleWidth
-        cameraRig.maximumX = max(halfVisibleWidth, Tuning.worldWidth - halfVisibleWidth)
-    }
-
     override func update(_ currentTime: TimeInterval) {
         let delta = previousTime == 0 ? 0 : currentTime - previousTime
         previousTime = currentTime
         guard let player else { return }
         cameraRig.reduceMotion = systemReduceMotion || (gameState?.save.settings.reduceMotionOverride ?? false)
         cameraRig.follow(player.position, facing: facing, delta: delta)
+        updateParallax()
+        updateClueProximity()
         pollController()
     }
 
@@ -83,6 +96,7 @@ final class WorldScene: SKScene {
         player.alpha = 1
         let path = Pathfinder.route(from: currentZone, to: zone)
         guard path.count > 1 else { return }
+        showDestinationMarker(for: zone)
         facing = WorldMap.segments[zone]!.x >= player.position.x ? 1 : -1
         if path.count > 1, let first = path.first, let next = path.dropFirst().first,
            WorldMap.portals.contains(where: { $0.isLift && (($0.from == first && $0.to == next) || ($0.to == first && $0.from == next)) }) {
@@ -194,21 +208,38 @@ final class WorldScene: SKScene {
             waitingCompletion = nil
             completion?()
         }
+        if zone == markerDestinationZone, let destinationMarker {
+            destinationMarker.removeAction(forKey: "arrivalFade")
+            destinationMarker.run(.sequence([.fadeOut(withDuration: 0.32), .removeFromParent()]), withKey: "arrivalFade")
+            self.destinationMarker = nil
+            markerDestinationZone = nil
+        }
         onPlayerArrival?(zone, previousZone, beatIndex)
     }
 
     func handleWorldTap(at point: CGPoint) {
+        showTapRipple(at: point)
+        AudioDirector.shared.playClick()
+        Haptics.light()
         if gameState?.save.prologueCompleted == false,
            gameState?.save.prologueBeat == 4,
            currentZone == .kitchen {
             let bowl = childNode(withName: "bowl")
             if let bowl, hypot(bowl.position.x - point.x, bowl.position.y - point.y) < 58 {
-                if let clue = Clues.all.first(where: { $0.id == "cl_bowl" }) { gameState?.collectClue(clue) }
+                if let clue = Clues.all.first(where: { $0.id == "cl_bowl" }) {
+                    animateClueCard(from: bowl.position)
+                    AudioDirector.shared.playCardPickup()
+                    gameState?.collectClue(clue)
+                }
                 return
             }
             if let ahma = childNode(withName: "npc_ahma_kitchen"),
                hypot(ahma.position.x - point.x, ahma.position.y - point.y) < 72 {
-                if let clue = Clues.all.first(where: { $0.id == "cl_belly" }) { gameState?.collectClue(clue) }
+                if let clue = Clues.all.first(where: { $0.id == "cl_belly" }) {
+                    animateClueCard(from: ahma.position)
+                    AudioDirector.shared.playCardPickup()
+                    gameState?.collectClue(clue)
+                }
                 return
             }
         }
@@ -218,12 +249,109 @@ final class WorldScene: SKScene {
         if let nearest { move(to: nearest.zone) }
     }
 
+    private func updateParallax() {
+        let x = mainCamera.position.x
+        childNode(withName: "parallax_far")?.position.x = x * 0.85
+        childNode(withName: "parallax_mid")?.position.x = x * 0.60
+        childNode(withName: "parallax_foreground")?.position.x = x * -0.15
+    }
+
+    private func updateClueProximity() {
+        let active = gameState?.save.prologueCompleted == false && gameState?.save.prologueBeat == 4 && currentZone == .kitchen
+        for name in ["clue_bowl_glow_sparkle", "clue_belly_glow_sparkle"] {
+            guard let emitter = childNode(withName: name) as? SKEmitterNode else { continue }
+            guard active, let player else { emitter.particleBirthRate = 0; continue }
+            let point = convert(CGPoint.zero, from: emitter)
+            emitter.particleBirthRate = hypot(point.x - player.position.x, point.y - player.position.y) < 150 ? 8 : 0
+        }
+    }
+
+    private func showTapRipple(at point: CGPoint) {
+        let ring = SKShapeNode(circleOfRadius: 16)
+        ring.fillColor = .clear
+        ring.strokeColor = PaletteUIColor.fluorescent.withAlphaComponent(0.9)
+        ring.lineWidth = 3
+        ring.position = point
+        ring.zPosition = 90
+        ring.name = "tap_ripple"
+        addChild(ring)
+        ring.run(.sequence([
+            .group([.scale(to: 2.8, duration: 0.38), .fadeOut(withDuration: 0.38)]),
+            .removeFromParent()
+        ]))
+    }
+
+    private func showDestinationMarker(for zone: ZoneID) {
+        guard let segment = WorldMap.segments[zone] else { return }
+        destinationMarker?.removeFromParent()
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: -10, y: 0))
+        path.addLine(to: CGPoint(x: 0, y: 15))
+        path.addLine(to: CGPoint(x: 10, y: 0))
+        path.closeSubpath()
+        let marker = SKShapeNode(path: path)
+        marker.fillColor = PaletteUIColor.butter
+        marker.strokeColor = PaletteUIColor.ink
+        marker.lineWidth = 2
+        marker.position = CGPoint(x: segment.x, y: segment.y + 112)
+        marker.zPosition = 95
+        marker.alpha = 0
+        marker.name = "destination_marker"
+        addChild(marker)
+        marker.run(.fadeIn(withDuration: 0.14))
+        marker.run(.repeatForever(.sequence([.moveBy(x: 0, y: 5, duration: 0.36), .moveBy(x: 0, y: -5, duration: 0.36)])), withKey: "markerBob")
+        destinationMarker = marker
+        markerDestinationZone = zone
+    }
+
+    private func animateClueCard(from point: CGPoint) {
+        let card = SKShapeNode(rectOf: CGSize(width: 46, height: 58), cornerRadius: 6)
+        card.fillColor = PaletteUIColor.paper
+        card.strokeColor = PaletteUIColor.ink
+        card.lineWidth = 2
+        card.position = mainCamera.convert(point, from: self)
+        card.zPosition = 120
+        card.name = "clue_card_flight"
+        let mark = SKShapeNode(circleOfRadius: 7)
+        mark.fillColor = PaletteUIColor.red
+        mark.strokeColor = .clear
+        mark.position = CGPoint(x: 0, y: 10)
+        card.addChild(mark)
+        mainCamera.addChild(card)
+        let target = CGPoint(x: 0, y: -size.height * 0.32 / mainCamera.yScale)
+        let path = CGMutablePath()
+        path.move(to: card.position)
+        path.addQuadCurve(to: target, control: CGPoint(x: card.position.x * 0.5, y: max(card.position.y, target.y) + 100))
+        let flight = SKAction.follow(path, asOffset: false, orientToPath: false, duration: 0.5)
+        card.run(.sequence([
+            .group([flight, .scale(to: 0.42, duration: 0.5), .fadeOut(withDuration: 0.5)]),
+            .removeFromParent()
+        ]))
+    }
+
     private func setCameraFocus(for zone: ZoneID) {
         let isPrologueFlat = gameState?.save.prologueCompleted == false
             && [.corridor, .kitchen, .livingRoom, .bedroom].contains(zone)
         cameraZoom = isPrologueFlat ? 1.35 : 1
         cameraRig.lookAhead = isPrologueFlat ? 320 : 80
-        updateCameraLayout()
+        updateCameraLayout(animated: true)
+    }
+
+    private func updateCameraLayout(animated: Bool = false) {
+        guard size.height > 0 else { return }
+        let scale = size.height / Tuning.worldHeight / cameraZoom
+        let reduced = systemReduceMotion || (gameState?.save.settings.reduceMotionOverride ?? false)
+        if animated && !reduced {
+            mainCamera.removeAction(forKey: "cameraZoom")
+            mainCamera.run(.scale(to: scale, duration: 0.48), withKey: "cameraZoom")
+        } else {
+            mainCamera.removeAction(forKey: "cameraZoom")
+            mainCamera.setScale(scale)
+        }
+        let halfVisibleWidth = size.width * mainCamera.xScale / 2
+        cameraRig.minimumX = halfVisibleWidth
+        cameraRig.maximumX = max(halfVisibleWidth, Tuning.worldWidth - halfVisibleWidth)
+        lightingTint?.size = CGSize(width: size.width / mainCamera.xScale + 60, height: size.height / mainCamera.yScale + 60)
     }
 
     func moveRelative(_ direction: Int) {
@@ -257,7 +385,20 @@ final class WorldScene: SKScene {
     }
 
     func updateWeather(_ weather: WeatherState) {
-        rain?.particleBirthRate = WeatherSystem.birthRate(for: weather)
+        let rate = WeatherSystem.birthRate(for: weather)
+        rainNear?.particleBirthRate = rate * 0.82
+        rainFar?.particleBirthRate = rate * 0.48
+        if let splashes = childNode(withName: "rain_splashes") as? SKEmitterNode {
+            splashes.particleBirthRate = weather == .storm ? 38 : (weather == .clearing ? 15 : 0)
+        }
+        if let drips = childNode(withName: "roof_drips") as? SKEmitterNode {
+            drips.particleBirthRate = weather == .clearing ? 11 : 0
+        }
+        let puddleAlpha: CGFloat = weather == .storm ? 0.82 : (weather == .clearing ? 0.50 : 0)
+        enumerateChildNodes(withName: "puddle_*") { node, _ in
+            node.removeAction(forKey: "puddleFade")
+            node.run(.fadeAlpha(to: puddleAlpha, duration: 0.8), withKey: "puddleFade")
+        }
         if weather == .storm, lastWeatherState != .storm {
             AudioDirector.shared.playThunder()
             showThunderFlash()
@@ -280,18 +421,19 @@ final class WorldScene: SKScene {
 
     private func showThunderFlash() {
         let reduced = systemReduceMotion || gameState?.save.settings.reduceMotionOverride == true
-        let flash = SKSpriteNode(color: reduced ? .black : .white, size: CGSize(width: 1500, height: 1000))
+        let flash = SKSpriteNode(color: .white, size: CGSize(width: 1500, height: 1000))
         flash.position = .zero
         flash.zPosition = 100
         flash.alpha = 0
         mainCamera.addChild(flash)
-        let peak: CGFloat = reduced ? 0.12 : 0.65
-        flash.run(.sequence([.fadeAlpha(to: peak, duration: reduced ? 0.16 : 0.04), .wait(forDuration: 0.05), .fadeOut(withDuration: 0.24), .removeFromParent()]))
+        let peak: CGFloat = reduced ? 0.08 : 0.22
+        flash.run(.sequence([.fadeAlpha(to: peak, duration: reduced ? 0.18 : 0.14), .wait(forDuration: 0.04), .fadeOut(withDuration: 0.32), .removeFromParent()]))
     }
 
     func updateLighting(hour: Double) {
         let sky = childNode(withName: "sky") as? SKSpriteNode
         let tint = LightingSystem.skyColor(hour: hour)
+        backgroundColor = tint
         if systemReduceMotion || gameState?.save.settings.reduceMotionOverride == true {
             sky?.removeAllActions()
             sky?.color = tint
@@ -300,7 +442,53 @@ final class WorldScene: SKScene {
             sky?.run(.colorize(with: tint, colorBlendFactor: 0.5, duration: 0.6))
         }
         let night = LightingSystem.isNight(hour)
-        enumerateChildNodes(withName: "window_*") { node, _ in node.alpha = night ? 1 : 0.72 }
+        let dusk = hour >= 17.5 && hour < 19
+        if dusk && !lastDuskState {
+            let windows = children.filter { $0.name?.hasPrefix("window_") == true }.sorted {
+                if $0.position.y == $1.position.y { return $0.position.x < $1.position.x }
+                return $0.position.y < $1.position.y
+            }
+            let glows = children.filter { $0.name?.hasPrefix("windowGlow_") == true }
+            for (index, pane) in windows.enumerated() {
+                let delay = 4 * Double(index) / Double(max(1, windows.count))
+                pane.removeAllActions()
+                pane.alpha = 0.72
+                pane.run(.sequence([
+                    .wait(forDuration: delay),
+                    .run { [weak pane] in
+                        (pane as? SKShapeNode)?.fillColor = PaletteUIColor.butter
+                    },
+                    .fadeAlpha(to: 1, duration: 0.18)
+                ]), withKey: "duskLight")
+                if let glow = glows.first(where: { $0.name == "windowGlow_\(pane.name?.dropFirst("window_".count) ?? "")" }) {
+                    glow.removeAllActions()
+                    glow.run(.sequence([.wait(forDuration: delay), .fadeAlpha(to: 0.34, duration: 0.22)]), withKey: "duskGlow")
+                }
+            }
+        } else if !dusk {
+            enumerateChildNodes(withName: "window_*") { node, _ in
+                (node as? SKShapeNode)?.fillColor = night ? PaletteUIColor.butter : PaletteUIColor.teal
+                node.alpha = night ? 0.96 : 0.72
+                node.removeAction(forKey: "duskLight")
+            }
+            enumerateChildNodes(withName: "windowGlow_*") { node, _ in
+                node.removeAction(forKey: "duskGlow")
+                node.alpha = night ? 0.28 : 0
+            }
+        }
+        lastDuskState = dusk
+        if let lightingTint {
+            let target: CGFloat = night ? 0.16 : (hour >= 17 && hour < 19.5 ? 0.06 : 0)
+            let action = SKAction.fadeAlpha(to: target, duration: systemReduceMotion ? 0.15 : 0.65)
+            lightingTint.run(action, withKey: "timeTint")
+        }
+        let pool = childNode(withName: "ceiling_lamp_pool")
+        pool?.alpha = night ? 0.9 : 0
+        let lampGlow = childNode(withName: "altar_lamp_glow")
+        lampGlow?.alpha = night ? 0.34 : 0.15
+        childNode(withName: "window_moonlight")?.alpha = night ? 0.7 : 0
+        (childNode(withName: "flat_window_sky") as? SKSpriteNode)?.color = night ? PaletteUIColor.nightSky : PaletteUIColor.sky
+        childNode(withName: "dawn_bird")?.isHidden = !(hour >= 5 && hour < 8)
         updateNPCs(hour: hour)
     }
 

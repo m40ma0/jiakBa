@@ -10,6 +10,84 @@ enum ArtFactory {
     private static var cache: [String: SKTexture] = [:]
     private static var characterCache: [String: SKTexture] = [:]
     private static var customCharacterIDs: Set<String> = []
+    private static var materialCache: [String: SKTexture] = [:]
+
+    static func gradientTexture(name: String, top: UIColor, bottom: UIColor, size: CGSize) -> SKTexture {
+        if let texture = materialCache[name] { return texture }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        let image = renderer.image { context in
+            guard let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: [top.cgColor, bottom.cgColor] as CFArray,
+                locations: [0, 1]
+            ) else { return }
+            context.cgContext.drawLinearGradient(
+                gradient,
+                start: CGPoint(x: size.width / 2, y: size.height),
+                end: CGPoint(x: size.width / 2, y: 0),
+                options: []
+            )
+        }
+        let texture = SKTexture(image: image)
+        texture.filteringMode = .linear
+        materialCache[name] = texture
+        return texture
+    }
+
+    static func paperGrainTexture(size: CGSize) -> SKTexture {
+        let key = "paper-grain-\(Int(size.width))x\(Int(size.height))"
+        if let texture = materialCache[key] { return texture }
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = false
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        let image = renderer.image { context in
+            let stride = 17
+            for index in 0..<2_400 {
+                let x = CGFloat((index * 73 + 19) % max(1, Int(size.width)))
+                let y = CGFloat((index * 137 + 43) % max(1, Int(size.height)))
+                let alpha = CGFloat(0.035 + Double(index % 4) * 0.012)
+                context.cgContext.setFillColor(UIColor(red: 0.17, green: 0.16, blue: 0.20, alpha: alpha).cgColor)
+                let diameter = index.isMultiple(of: stride) ? 1.4 : 0.8
+                context.cgContext.fillEllipse(in: CGRect(x: x, y: y, width: diameter, height: diameter))
+            }
+        }
+        let texture = SKTexture(image: image)
+        texture.filteringMode = .nearest
+        materialCache[key] = texture
+        return texture
+    }
+
+    static func glowTexture(name: String, color: UIColor, size: CGSize) -> SKTexture {
+        let key = "glow-\(name)"
+        if let texture = materialCache[key] { return texture }
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = false
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        let image = renderer.image { context in
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            guard let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: [color.withAlphaComponent(0.5).cgColor, color.withAlphaComponent(0).cgColor] as CFArray,
+                locations: [0, 1]
+            ) else { return }
+            context.cgContext.drawRadialGradient(
+                gradient,
+                startCenter: center,
+                startRadius: 0,
+                endCenter: center,
+                endRadius: min(size.width, size.height) / 2,
+                options: []
+            )
+        }
+        let texture = SKTexture(image: image)
+        texture.filteringMode = .linear
+        materialCache[key] = texture
+        return texture
+    }
 
     static func texture(name: String, color: UIColor, size: CGSize) -> SKTexture {
         if let texture = cache[name] { return texture }

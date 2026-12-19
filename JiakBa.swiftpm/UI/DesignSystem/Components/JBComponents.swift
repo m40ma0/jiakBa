@@ -109,7 +109,10 @@ struct JBButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed && reduceMotion ? 0.82 : 1)
             .animation(reduceMotion ? .easeOut(duration: 0.15) : .easeOut(duration: 0.05), value: configuration.isPressed)
             .onChange(of: configuration.isPressed) { wasPressed, isPressed in
-                if isPressed && !wasPressed { Haptics.light() }
+                if isPressed && !wasPressed {
+                    Haptics.light()
+                    AudioDirector.shared.playClick()
+                }
             }
     }
 }

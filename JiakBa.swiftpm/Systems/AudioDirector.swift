@@ -26,6 +26,11 @@ final class AudioDirector {
 
     func playSeal() { playTone(frequency: 140, duration: 0.24, volume: 0.2) }
     func playClick() { playTone(frequency: 760, duration: 0.045, volume: 0.05) }
+    func playCardPickup() { playTone(frequency: 690, duration: 0.09, volume: 0.04) }
+    func playCardDrop() { playTone(frequency: 480, duration: 0.10, volume: 0.045) }
+    func playWrongMatch() { playTone(frequency: 185, duration: 0.12, volume: 0.045) }
+    func playPageTurn() { playTone(frequency: 330, duration: 0.075, volume: 0.035) }
+    func playLantern() { playTone(frequency: 880, duration: 0.16, volume: 0.035) }
     func playLiftDing() { playTone(frequency: 1318, duration: 0.7, volume: 0.08) }
     func playThunder() {
         Task {

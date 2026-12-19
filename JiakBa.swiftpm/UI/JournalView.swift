@@ -54,13 +54,17 @@ struct JournalView: View {
         .padding(Space.x4)
         .foregroundStyle(JBColor.ink)
         .background(JBColor.surface.ignoresSafeArea())
+        .onChange(of: state.journalPageID) { _, _ in AudioDirector.shared.playPageTurn() }
     }
 
     private func wordSlot(_ id: String) -> some View {
         let word = Words.byID[id]!
         let selected = state.journalSelectionWordID == id
         let assigned = state.journalAssignments[id]
-        return Button { state.selectJournalWord(id) } label: {
+        return Button {
+            AudioDirector.shared.playCardPickup()
+            state.selectJournalWord(id)
+        } label: {
             HStack {
                 VStack(alignment: .leading) {
                     Text(word.roman).font(JBType.headline)
@@ -81,6 +85,7 @@ struct JournalView: View {
         .buttonStyle(JBButtonStyle(variant: .ghost))
         .dropDestination(for: String.self) { items, _ in
             guard let raw = items.first, let concept = ConceptID(rawValue: raw) else { return false }
+            AudioDirector.shared.playCardDrop()
             state.selectJournalWord(id)
             state.placeJournalCard(concept)
             return true
@@ -98,7 +103,10 @@ struct JournalView: View {
         }
         let cardState: JBMeaningCard.State = correctAssignment ? .matched
             : (wrongAssignment ? .wrong : (expected == concept ? .selected : .neutral))
-        return JBMeaningCard(title: gloss(concept), systemImage: concept.symbolName, state: cardState, action: { state.placeJournalCard(concept) }, accessibilityHint: "Assigns this meaning to the selected word")
+        return JBMeaningCard(title: gloss(concept), systemImage: concept.symbolName, state: cardState, action: {
+            AudioDirector.shared.playCardDrop()
+            state.placeJournalCard(concept)
+        }, accessibilityHint: "Assigns this meaning to the selected word")
             .draggable(concept.rawValue)
     }
 

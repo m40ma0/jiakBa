@@ -4,52 +4,97 @@ import SpriteKit
 @MainActor
 enum WorldBuilder {
     static func build(in scene: WorldScene) {
-        let sky = SKSpriteNode(color: LightingSystem.skyColor(hour: WorldClock.currentHour), size: CGSize(width: Tuning.worldWidth, height: 2500))
+        let hour = scene.gameState?.worldHour ?? WorldClock.currentHour
+        let sky = SKSpriteNode(texture: ArtFactory.gradientTexture(name: "world-sky", top: LightingSystem.skyColor(hour: hour), bottom: PaletteUIColor.sky, size: CGSize(width: Tuning.worldWidth, height: 2500)))
+        sky.size = CGSize(width: Tuning.worldWidth, height: 2500)
         sky.position = CGPoint(x: Tuning.worldWidth / 2, y: 1200)
         sky.zPosition = -100
         sky.name = "sky"
         scene.addChild(sky)
-
-        for index in 0..<9 {
-            let height = CGFloat(700 + (index % 4) * 170)
-            let block = SKSpriteNode(color: index.isMultiple(of: 2) ? PaletteUIColor.mint : PaletteUIColor.paper, size: CGSize(width: 280, height: height))
-            block.position = CGPoint(x: CGFloat(100 + index * 690), y: height / 2 + 110)
-            block.zPosition = -60
-            scene.addChild(block)
-        }
-        buildHDB(in: scene)
+        WorldArt.buildParallaxLayers(in: scene)
+        buildHDB(in: scene, hour: hour)
         buildLift(in: scene)
         buildLiftVignettes(in: scene)
-        buildFlatInterior(in: scene)
+        buildFlatInterior(in: scene, hour: hour)
         buildStreet(in: scene)
         buildKopitiam(in: scene)
         addNeighbours(in: scene)
+        WorldArt.addFacadeDetails(in: scene)
+        WorldArt.addInteriorDetails(in: scene)
+        WorldArt.addWeatherDecor(in: scene)
         let player = CharacterNode()
         player.position = CGPoint(x: WorldMap.segments[.busStop]!.x, y: WorldMap.segments[.busStop]!.y + 52)
         scene.player = player
         scene.addChild(player)
     }
 
-    private static func buildHDB(in scene: WorldScene) {
-        let wall = SKSpriteNode(color: PaletteUIColor.paper, size: CGSize(width: 1800, height: 2220))
+    private static func buildHDB(in scene: WorldScene, hour: Double) {
+        let wallSize = CGSize(width: 1800, height: 2220)
+        let wall = SKSpriteNode(texture: ArtFactory.gradientTexture(name: "hdb-wall", top: PaletteUIColor.hdbCream, bottom: PaletteUIColor.hdbShade, size: wallSize), size: wallSize)
         wall.position = CGPoint(x: 2600, y: 1170)
         // The facade stays behind every room prop (z >= 2) and character (z >= 15).
         wall.zPosition = -50
         wall.name = "HDB Block 88"
         scene.addChild(wall)
+        let foundationShadow = SKShapeNode(rectOf: CGSize(width: 1810, height: 24))
+        foundationShadow.fillColor = PaletteUIColor.ink.withAlphaComponent(0.18)
+        foundationShadow.strokeColor = .clear
+        foundationShadow.position = CGPoint(x: 2600, y: 65)
+        foundationShadow.zPosition = 4
+        scene.addChild(foundationShadow)
+        let outline = SKShapeNode(rectOf: wallSize)
+        outline.fillColor = .clear
+        outline.strokeColor = PaletteUIColor.ink
+        outline.lineWidth = 2
+        outline.position = wall.position
+        outline.zPosition = -47
+        scene.addChild(outline)
+        let grain = SKSpriteNode(texture: ArtFactory.paperGrainTexture(size: wallSize), size: wallSize)
+        grain.position = wall.position
+        grain.zPosition = -48
+        grain.name = "hdb_paper_grain"
+        scene.addChild(grain)
+        let windowsByFloor = [[0, 1, 4, 6], [0, 3, 5, 7], [1, 2, 6], [2, 4, 5, 7]]
         for floor in 0..<12 {
             let floorY = CGFloat(150 + floor * 168)
-            let rail = SKSpriteNode(color: floor.isMultiple(of: 2) ? PaletteUIColor.mint : PaletteUIColor.peach, size: CGSize(width: 1780, height: 5))
+            let slabShadow = SKShapeNode(rectOf: CGSize(width: 1780, height: 18))
+            slabShadow.fillColor = PaletteUIColor.ink.withAlphaComponent(0.16)
+            slabShadow.strokeColor = .clear
+            slabShadow.position = CGPoint(x: 2600, y: floorY - 12)
+            slabShadow.zPosition = -21
+            scene.addChild(slabShadow)
+            let rail = SKShapeNode(rectOf: CGSize(width: 1780, height: 8))
+            rail.fillColor = floor.isMultiple(of: 2) ? PaletteUIColor.mint : PaletteUIColor.peach
+            rail.strokeColor = PaletteUIColor.ink
+            rail.lineWidth = 2
             rail.position = CGPoint(x: 2600, y: floorY)
             rail.zPosition = -20
             scene.addChild(rail)
-            for window in 0..<8 {
-                let lit = (floor + window).isMultiple(of: 4)
-                let pane = SKSpriteNode(color: lit ? PaletteUIColor.butter : PaletteUIColor.teal, size: CGSize(width: 105, height: 75))
+            let layout = windowsByFloor[floor % windowsByFloor.count]
+            for window in layout {
+                let lit = LightingSystem.isNight(hour) && !(floor + window).isMultiple(of: 3)
+                let pane = SKShapeNode(rectOf: CGSize(width: 105, height: 75))
+                pane.fillColor = lit ? PaletteUIColor.butter : PaletteUIColor.teal
+                pane.strokeColor = PaletteUIColor.ink
+                pane.lineWidth = 2
                 pane.position = CGPoint(x: 1815 + CGFloat(window) * 220, y: floorY + 72)
                 pane.zPosition = -10
                 pane.name = "window_\(floor)_\(window)"
                 scene.addChild(pane)
+                let glowSize = CGSize(width: 124, height: 92)
+                let glow = SKSpriteNode(texture: ArtFactory.glowTexture(name: "hdb-window", color: PaletteUIColor.butter, size: glowSize), size: glowSize)
+                glow.position = pane.position
+                glow.zPosition = -12
+                glow.blendMode = .add
+                glow.alpha = lit ? 0.32 : 0
+                glow.name = "windowGlow_\(floor)_\(window)"
+                scene.addChild(glow)
+                let mullion = SKShapeNode(rectOf: CGSize(width: 4, height: 71))
+                mullion.fillColor = PaletteUIColor.ink
+                mullion.strokeColor = .clear
+                mullion.position = pane.position
+                mullion.zPosition = -9
+                scene.addChild(mullion)
             }
             if [3, 6, 9].contains(floor) {
                 let laundry = SKNode()
@@ -169,14 +214,47 @@ enum WorldBuilder {
         addNPC("npc_rajan", look: .rajan, position: CGPoint(x: 4690, y: 174), in: scene)
     }
 
-    private static func buildFlatInterior(in scene: WorldScene) {
-        let backWall = SKSpriteNode(color: SKColor(red: 0.95, green: 0.89, blue: 0.77, alpha: 1), size: CGSize(width: 1650, height: 430))
-        backWall.position = CGPoint(x: 3300, y: 785)
-        backWall.zPosition = 0
-        backWall.name = "flat_back_wall"
-        scene.addChild(backWall)
+    private static func buildFlatInterior(in scene: WorldScene, hour: Double) {
+        let roomPanels: [(name: String, x: CGFloat, width: CGFloat, top: SKColor, base: SKColor)] = [
+            ("kitchen", 2865, 780, PaletteUIColor.butter, PaletteUIColor.peach),
+            ("living", 3455, 400, PaletteUIColor.mint, PaletteUIColor.paper),
+            ("bedroom", 3892, 474, PaletteUIColor.sky, PaletteUIColor.paper)
+        ]
+        for room in roomPanels {
+            let panelSize = CGSize(width: room.width, height: 430)
+            let panel = SKSpriteNode(texture: ArtFactory.gradientTexture(name: "flat-\(room.name)", top: room.top, bottom: room.base, size: panelSize), size: panelSize)
+            panel.position = CGPoint(x: room.x, y: 785)
+            panel.zPosition = 0
+            panel.name = "flat_\(room.name)_wall"
+            scene.addChild(panel)
+            let outline = SKShapeNode(rectOf: panelSize)
+            outline.fillColor = .clear
+            outline.strokeColor = PaletteUIColor.ink
+            outline.lineWidth = 2
+            outline.position = panel.position
+            outline.zPosition = 0.2
+            scene.addChild(outline)
+            let grain = SKSpriteNode(texture: ArtFactory.paperGrainTexture(size: panelSize), size: panelSize)
+            grain.position = panel.position
+            grain.zPosition = 0.3
+            scene.addChild(grain)
+            let wallFootShadow = SKShapeNode(rectOf: CGSize(width: room.width, height: 18))
+            wallFootShadow.fillColor = PaletteUIColor.ink.withAlphaComponent(0.15)
+            wallFootShadow.strokeColor = .clear
+            wallFootShadow.position = CGPoint(x: room.x, y: 560)
+            wallFootShadow.zPosition = 0.4
+            scene.addChild(wallFootShadow)
+        }
 
-        let windowSky = SKSpriteNode(color: SKColor(red: 0.72, green: 0.84, blue: 0.94, alpha: 1), size: CGSize(width: 220, height: 142))
+        let moonlightSize = CGSize(width: 285, height: 210)
+        let moonlight = SKSpriteNode(texture: ArtFactory.glowTexture(name: "flat-moonlight", color: PaletteUIColor.sky, size: moonlightSize), size: moonlightSize)
+        moonlight.position = CGPoint(x: 2785, y: 830)
+        moonlight.zPosition = 0.5
+        moonlight.blendMode = .add
+        moonlight.alpha = LightingSystem.isNight(hour) ? 0.7 : 0
+        moonlight.name = "window_moonlight"
+        scene.addChild(moonlight)
+        let windowSky = SKSpriteNode(color: PaletteUIColor.sky, size: CGSize(width: 220, height: 142))
         windowSky.position = CGPoint(x: 2785, y: 830)
         windowSky.zPosition = 1
         windowSky.name = "flat_window_sky"
@@ -200,14 +278,23 @@ enum WorldBuilder {
         windowBar.zPosition = 2
         scene.addChild(windowBar)
 
-        let terrazzo = SKSpriteNode(color: SKColor(red: 0.81, green: 0.78, blue: 0.74, alpha: 1), size: CGSize(width: 1650, height: 42))
+        let terrazzo = SKShapeNode(rectOf: CGSize(width: 1650, height: 42))
+        terrazzo.fillColor = PaletteUIColor.terrazzo
+        terrazzo.strokeColor = PaletteUIColor.ink
+        terrazzo.lineWidth = 2
         terrazzo.position = CGPoint(x: 3300, y: 530)
         terrazzo.zPosition = 1
         terrazzo.name = "flat_terrazzo_floor"
         scene.addChild(terrazzo)
+        let floorShadow = SKShapeNode(ellipseOf: CGSize(width: 1690, height: 30))
+        floorShadow.fillColor = PaletteUIColor.ink.withAlphaComponent(0.18)
+        floorShadow.strokeColor = .clear
+        floorShadow.position = CGPoint(x: 3300, y: 506)
+        floorShadow.zPosition = 0.5
+        scene.addChild(floorShadow)
         for index in 0..<22 {
             let fleck = SKShapeNode(circleOfRadius: CGFloat(2 + index % 3))
-            fleck.fillColor = PaletteUIColor.wood.withAlphaComponent(0.65)
+            fleck.fillColor = PaletteUIColor.terrazzoFleck.withAlphaComponent(0.78)
             fleck.strokeColor = .clear
             fleck.position = CGPoint(x: 2500 + CGFloat(index) * 74, y: 514 + CGFloat(index % 4) * 10)
             fleck.zPosition = 2
@@ -225,11 +312,11 @@ enum WorldBuilder {
             scene.addChild(divider)
         }
 
-        let lampGlow = SKShapeNode(circleOfRadius: 82)
-        lampGlow.fillColor = SKColor(red: 0.95, green: 0.66, blue: 0.32, alpha: 0.12)
-        lampGlow.strokeColor = .clear
+        let lampGlowSize = CGSize(width: 164, height: 164)
+        let lampGlow = SKSpriteNode(texture: ArtFactory.glowTexture(name: "ceiling-lamp", color: PaletteUIColor.sodium, size: lampGlowSize), size: lampGlowSize)
         lampGlow.position = CGPoint(x: 3380, y: 925)
         lampGlow.zPosition = 3
+        lampGlow.blendMode = .add
         lampGlow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.22, duration: 1.2), .fadeAlpha(to: 0.1, duration: 1.2)])), withKey: "lampGlow")
         scene.addChild(lampGlow)
         let ceilingLamp = SKShapeNode(ellipseOf: CGSize(width: 86, height: 16))
@@ -240,6 +327,14 @@ enum WorldBuilder {
         ceilingLamp.zPosition = 4
         ceilingLamp.name = "flat_ceiling_lamp"
         scene.addChild(ceilingLamp)
+        let nightPoolSize = CGSize(width: 650, height: 210)
+        let nightPool = SKSpriteNode(texture: ArtFactory.glowTexture(name: "ceiling-pool", color: PaletteUIColor.sodium, size: nightPoolSize), size: nightPoolSize)
+        nightPool.position = CGPoint(x: 3380, y: 584)
+        nightPool.zPosition = 2.5
+        nightPool.blendMode = .add
+        nightPool.alpha = LightingSystem.isNight(hour) ? 0.9 : 0
+        nightPool.name = "ceiling_lamp_pool"
+        scene.addChild(nightPool)
 
         // Room furnishings sit above the facade's window layer, with characters in front.
         prop("kitchen_counter", color: PaletteUIColor.green, size: CGSize(width: 210, height: 54), at: CGPoint(x: 2940, y: 658), z: 3, in: scene)
@@ -279,12 +374,12 @@ enum WorldBuilder {
 
     private static func addNPC(_ name: String, look: CharacterLook, position: CGPoint, in scene: WorldScene) {
         let npc = CharacterNode(look: look)
-        npc.size = CGSize(width: 68, height: 120)
         npc.position = position
         npc.zPosition = 15
         npc.name = name
         if name == "npc_ahma_kitchen" {
             npc.zPosition = 4
+            npc.sit()
             addBellyPatClue(to: npc)
         }
         scene.addChild(npc)
@@ -423,10 +518,15 @@ enum WorldBuilder {
         glow.zPosition = 8
         glow.name = name
         glow.run(.repeatForever(.sequence([
-            .fadeAlpha(to: 0.35, duration: 0.7),
-            .fadeAlpha(to: 0.9, duration: 0.7)
+            .fadeAlpha(to: 0.35, duration: 0.6),
+            .fadeAlpha(to: 0.9, duration: 0.6)
         ])), withKey: "clueGlow")
         scene.addChild(glow)
+        let sparkle = WeatherSystem.makeSparkles()
+        sparkle.position = point
+        sparkle.zPosition = 9
+        sparkle.name = "\(name)_sparkle"
+        scene.addChild(sparkle)
     }
 
     private static func addBellyPatClue(to ahMa: CharacterNode) {
@@ -439,10 +539,15 @@ enum WorldBuilder {
         glow.zPosition = -1
         glow.name = "clue_belly_glow"
         glow.run(.repeatForever(.sequence([
-            .fadeAlpha(to: 0.35, duration: 0.7),
-            .fadeAlpha(to: 0.9, duration: 0.7)
+            .fadeAlpha(to: 0.35, duration: 0.6),
+            .fadeAlpha(to: 0.9, duration: 0.6)
         ])), withKey: "clueGlow")
         ahMa.addChild(glow)
+        let sparkle = WeatherSystem.makeSparkles()
+        sparkle.position = CGPoint(x: 0, y: -12)
+        sparkle.zPosition = 3
+        sparkle.name = "clue_belly_glow_sparkle"
+        ahMa.addChild(sparkle)
 
         let hand = SKShapeNode(circleOfRadius: 8)
         hand.fillColor = SKColor(red: 0.77, green: 0.62, blue: 0.48, alpha: 1)
@@ -482,7 +587,7 @@ enum WorldBuilder {
     }
 }
 
-private enum PaletteUIColor {
+enum PaletteUIColor {
     static let ink = SKColor(red: 0.17, green: 0.16, blue: 0.20, alpha: 1)
     static let paper = SKColor(red: 0.95, green: 0.89, blue: 0.77, alpha: 1)
     static let mint = SKColor(red: 0.75, green: 0.89, blue: 0.82, alpha: 1)
@@ -493,4 +598,14 @@ private enum PaletteUIColor {
     static let green = SKColor(red: 0.24, green: 0.56, blue: 0.37, alpha: 1)
     static let tree = SKColor(red: 0.19, green: 0.47, blue: 0.32, alpha: 1)
     static let wood = SKColor(red: 0.54, green: 0.35, blue: 0.23, alpha: 1)
+    static let sky = SKColor(red: 0.75, green: 0.85, blue: 0.93, alpha: 1)
+    static let nightSky = SKColor(red: 0.12, green: 0.13, blue: 0.25, alpha: 1)
+    static let fluorescent = SKColor(red: 0.91, green: 0.957, blue: 1, alpha: 1)
+    static let hdbCream = SKColor(red: 0.95, green: 0.91, blue: 0.82, alpha: 1)
+    static let hdbShade = SKColor(red: 0.89, green: 0.82, blue: 0.69, alpha: 1)
+    static let terrazzo = SKColor(red: 0.81, green: 0.78, blue: 0.74, alpha: 1)
+    static let terrazzoFleck = SKColor(red: 0.55, green: 0.51, blue: 0.47, alpha: 1)
+    static let rattan = SKColor(red: 0.78, green: 0.61, blue: 0.37, alpha: 1)
+    static let red = SKColor(red: 0.78, green: 0.20, blue: 0.17, alpha: 1)
+    static let sodium = SKColor(red: 0.95, green: 0.65, blue: 0.35, alpha: 1)
 }

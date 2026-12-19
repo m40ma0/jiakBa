@@ -6,7 +6,7 @@ The app source now covers the story, world, learning loop, recording tools, acce
 
 - [x] Phase 0 — Swift Playground app structure, navigation, save store, resources and content-check tooling
 - [x] Phase 1 — Connected world map, player movement, camera, Explore panel, keyboard shortcuts and game-controller D-pad movement
-- [~] Phase 2 — Procedural HDB, flat furnishings, neighbourhood props and puppet characters; art remains a shape-based prototype without the screenshot critique pass
+- [~] Phase 2 — Procedural HDB, flat furnishings, neighbourhood props and puppet characters; the papercut art overhaul is source-complete but has no screenshot or frame-time review
 - [~] Phase 3 — Story clock, lighting, rain, NPC schedules, first/repeat lift rides and memory/garden hooks; scene timing is source-complete but unreviewed
 - [~] Phase 4 — Local voice resolution, captioned babble, synthesized ambience/music/SFX, volume controls and visual sound cues; audio uses AVAudioPlayer rather than the specified shared AVAudioEngine and has no indoor low-pass mix
 - [x] Phase 5 — Draft lexicon, dialogue, clues, Journal, Talk Board, shared-word behavior, review scheduling and save integration
@@ -80,6 +80,15 @@ The app source now covers the story, world, learning loop, recording tools, acce
 - `tools/typecheck.sh` passed the Package.swift check and the full 65-file Catalyst check. The macro plugin printed sandbox warnings; exit status was 0.
 - `tools/content_check.sh` compiled then exited 1 for the known ten missing Prologue audio clips and unverified draft translations. No family recordings or verification flags were changed.
 - No simulator or Swift Playground run was performed; animation feel and frame time remain unmeasured.
+
+## Overhaul Part D — World art
+
+- Rebuilt the HDB facade and flat walls with vertical gradients, ink outlines, paper-grain overlays, foundation shadows, non-uniform windows, corridor rails/gates, laundry poles and plants. Added terrazzo, room colors, rattan seating, altar/lamp, TV flicker, ceiling fan, photo frames, steam and dust.
+- Replaced the single silhouette character with a jointed puppet: blinking face, breathing, gait, opposing arms and legs, head bob, step squash, shadow, turn animation, seated Ah Ma, and her slower walking-stick gait.
+- Added far and middle parallax, subdued foreground parallax, dawn bird, two rain depths, ground splashes, fading puddles, clearing-weather roof drips, soft lightning, time-of-day tint, additive lamp/window glows, moonlight and dusk window sequencing.
+- `tools/typecheck.sh app` passed the Package.swift check and all 66 Catalyst app sources using Swift Playground's SDK and plugin. The plugin emitted sandbox warnings; the command exited 0.
+- `tools/content_check.sh` compiled then exited 1 for the known ten absent Prologue audio files and draft strings that remain unverified. It reported no new content reference errors.
+- No Swift Playground launch, screenshot review or frame-time measurement was available; appearance and performance remain unverified.
 
 ## Asset locations
 

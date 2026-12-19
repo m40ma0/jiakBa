@@ -122,6 +122,7 @@ final class GameState: ObservableObject {
             return word.concept == assigned
         }
         guard correct else {
+            AudioDirector.shared.playWrongMatch()
             let attempts = (save.pageAttempts[page.id] ?? 0) + 1
             save.pageAttempts[page.id] = attempts
             if attempts >= 4 { toast = "Not quite. You can reveal the page now." }

@@ -202,6 +202,7 @@ private struct GameHUD: View {
                 ForEach(ZoneID.allCases, id: \.self) { zone in Button(zone.displayName) { holder.scene.goTo(zone) } }
             } label: { hudLabel("Go to", icon: "map", compact: compact) }
             .accessibilityLabel("Go to a place")
+            .buttonStyle(JBButtonStyle(variant: .ghost))
             hudButton("Explore", icon: "accessibility", compact: compact, accessibility: state.showExplorePanel ? "Hide Explore panel" : "Show Explore panel") { state.showExplorePanel.toggle() }
         }
         .font(JBType.captionEmphasis)
@@ -213,6 +214,7 @@ private struct GameHUD: View {
         }
         .accessibilityLabel(accessibility ?? title)
         .accessibilityHint(compact ? title : "")
+        .buttonStyle(JBButtonStyle(variant: .ghost))
     }
 
     @ViewBuilder private func hudLabel(_ title: String, icon: String, compact: Bool) -> some View {
@@ -227,6 +229,7 @@ private struct GameHUD: View {
     private func warmthDidChange(from oldValue: Int, to newValue: Int) {
         guard newValue > oldValue else { return }
         Haptics.soft()
+        AudioDirector.shared.playLantern()
         withAnimation(Motion.bouncy(reduceMotion: reduceMotion)) { warmthPulse = true }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(550))

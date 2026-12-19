@@ -36,3 +36,10 @@
 - An AI coding assistant added named motion presets, Reduce Motion fallbacks, 16-point overlay entrances, staggered screen cards, word reveal and translation transitions, a seal burst/wobble and a Warmth lantern pulse with guarded haptics.
 - The assistant ran `tools/typecheck.sh`; Package.swift and all 65 Catalyst app sources passed using the Swift Playground SDK/plugin. Plugin sandbox warnings appeared, but the command exited 0.
 - `tools/content_check.sh` compiled and reported the previously known missing Prologue recordings and unverified draft translations. No runtime motion test or frame-time measurement was available.
+
+## 2026-12-20 — Overhaul Part D
+
+- An AI coding assistant added the papercut HDB and interior materials, parallax scenery, richer SpriteKit props, puppet animation, time-of-day lighting, additive glows, rain layers, splashes, puddles, drips, lightning and ambient particles.
+- The full `tools/typecheck.sh app` check passed the Package.swift and 66-source Catalyst checks with Swift Playground's SDK/plugin. The plugin printed sandbox warnings; the command exited 0.
+- `tools/content_check.sh` compiled but exited 1 for the known ten missing Prologue recordings and unverified draft language. No content or verification flags were changed.
+- Swift Playground, screenshots and frame-time performance were not run or measured.
